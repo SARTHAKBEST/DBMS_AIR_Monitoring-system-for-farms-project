@@ -242,3 +242,66 @@ class DateTimeColumnsTest(unittest.TestCase):
         self.assertEqual(database.offline_match("AQI of every area please"), "areas")
         self.assertEqual(database.offline_match("show latest data"), "latest")
         self.assertIsNone(database.offline_match("qwerty"))
+
+
+class ConfigCheckTest(unittest.TestCase):
+    """The .env checks catch wrong/placeholder keys instead of failing later."""
+
+    def load_env(self, text):
+        import config
+        env = Path(TMP) / "test.env"
+        env.write_bytes(text.encode("utf-8-sig"))            # with Notepad's BOM
+        saved_file, saved_env = config.ENV_FILE, dict(os.environ)
+        config.ENV_FILE = env
+        config.WARNINGS.clear()
+        for k in ("OPENAI_API_KEY", "DEVICE_KEY", "ESP_API_KEY", "SENSOR_API_KEY"):
+            os.environ.pop(k, None)
+        try:
+            config.load()
+            return dict(os.environ), list(config.WARNINGS), env.read_text(encoding="utf-8")
+        finally:
+            config.ENV_FILE = saved_file
+            os.environ.clear()
+            os.environ.update(saved_env)
+
+    def test_old_project_placeholders_are_explained(self):
+        env, warnings, text = self.load_env(
+            "OPENAI_API_KEY=ESP_API_KEY=paste_your_previous_ESP_API_KEY_value\n"
+            "ESP_API_KEY=paste_your_previous_ESP_API_KEY_value\n"
+            "SENSOR_API_KEY=paste_your_previous_SENSOR_API_KEY_value\nDEVICE_KEY=CHANGE_ME\n")
+        self.assertEqual(env["OPENAI_API_KEY"], "")               # not sent to OpenAI -> offline mode
+        self.assertTrue(any("does not look like an OpenAI key" in w for w in warnings))
+        self.assertTrue(any("ESP_API_KEY" in w for w in warnings))
+        self.assertNotIn("DEVICE_KEY=CHANGE_ME", text)             # a real random device key was created
+        self.assertGreaterEqual(len(env["DEVICE_KEY"]), 8)
+
+    def test_quoted_real_looking_key_is_accepted(self):
+        env, warnings, _ = self.load_env('OPENAI_API_KEY="sk-proj-AbCdEf1234567890abcdef"\nDEVICE_KEY=abcdef123456\n')
+        self.assertEqual(env["OPENAI_API_KEY"], "sk-proj-AbCdEf1234567890abcdef")
+        self.assertEqual(env["DEVICE_KEY"], "abcdef123456")
+        self.assertEqual(warnings, [])
+
+
+class WebFilesAndExportTest(BackendTest):
+    def raw(self, path):
+        with urllib.request.urlopen(self.base + path) as r:
+            return r.headers.get("Content-Type"), r.read()
+
+    def test_built_dashboard_has_correct_types(self):
+        if not (server.DIST / "index.html").exists():
+            self.skipTest("frontend not built")
+        kind, html = self.raw("/")
+        self.assertTrue(kind.startswith("text/html"))
+        import re
+        js = re.search(rb'src="(/assets/[^"]+\.js)"', html).group(1).decode()
+        self.assertTrue(self.raw(js)[0].startswith("text/javascript"))   # not text/plain -> no blank page on Windows
+
+    def test_export_csv_and_esp_ip(self):
+        self.call("/api/readings", self.reading(device_id="esp32-csv"), key="test-key")
+        kind, body = self.raw("/api/export.csv?demo=0")
+        text = body.decode("utf-8-sig")
+        self.assertTrue(kind.startswith("text/csv"))
+        self.assertTrue(text.startswith("date,time,area"))
+        self.assertIn("esp32-csv", text)
+        area = [a for a in self.call("/api/dashboard")[1]["areas"] if a["device_id"] == "esp32-csv"][0]
+        self.assertEqual(area["last_ip"], "127.0.0.1")

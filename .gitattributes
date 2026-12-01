@@ -1,2 +1,3 @@
 *.bat text eol=crlf
 *.sh text eol=lf
+START_HERE.txt text eol=crlf

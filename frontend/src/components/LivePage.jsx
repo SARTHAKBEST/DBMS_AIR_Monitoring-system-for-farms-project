@@ -27,7 +27,7 @@ function AreasCard({ areas, selected, onPick }) {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Area</th><th>Type</th><th>AQI estimate</th><th>Status</th><th>Temp °C</th><th>Humidity %</th><th>Device</th></tr>
+            <tr><th>Area</th><th>Type</th><th>AQI estimate</th><th>Status</th><th>Temp °C</th><th>Humidity %</th><th>Device</th><th>ESP32 test page</th></tr>
           </thead>
           <tbody>
             {areas.map((a) => (
@@ -39,6 +39,9 @@ function AreasCard({ areas, selected, onPick }) {
                 <td>{a.temperature_c ?? '—'}</td>
                 <td>{a.humidity_pct ?? '—'}</td>
                 <td className="muted">{a.device_id}</td>
+                <td>{a.last_ip && !['127.0.0.1', '::1'].includes(a.last_ip)
+                  ? <a href={`http://${a.last_ip}/`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>http://{a.last_ip}/</a>
+                  : '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -93,7 +96,7 @@ export default function LivePage({ data, onChanged, onPickDevice }) {
   return (
     <>
       <LiveFeed feed={data.live_feed} total={data.total_readings} />
-      {data.areas.length > 1 && <AreasCard areas={data.areas} selected={data.device_id} onPick={onPickDevice} />}
+      {data.areas.length > 0 && <AreasCard areas={data.areas} selected={data.device_id} onPick={onPickDevice} />}
       <section className="card hero">
         <div>
           <span className="stat-label">Air right now · {device?.location} · {AREA_LABELS[device?.area_type] || ''}</span>

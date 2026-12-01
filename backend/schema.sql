@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS devices (
   last_seen      TEXT NOT NULL,
   co_clean_raw   INTEGER CHECK (co_clean_raw  BETWEEN 0 AND 4095),  -- MQ-7 value in fresh air (calibration)
   gas_clean_raw  INTEGER CHECK (gas_clean_raw BETWEEN 0 AND 4095),  -- MQ-135/MQ-2 value in fresh air
-  calibrated_at  TEXT
+  calibrated_at  TEXT,
+  last_ip        TEXT                            -- ESP32's Wi-Fi address -> its local test page http://last_ip/
 );
 
 CREATE TABLE IF NOT EXISTS readings (

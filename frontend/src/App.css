@@ -129,6 +129,7 @@ details summary { cursor: pointer; margin-top: 10px; color: var(--muted); }
 .chip.csv { margin-top: 8px; font-size: 13px; padding: 4px 10px; }
 .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--good); display: inline-block; animation: blink 1.5s infinite; }
 th.col-time { color: var(--accent); }
+a.linkbtn { text-decoration: none; display: inline-flex; align-items: center; border-radius: 9px; padding: 8px 14px; font-weight: 600; }
 
 /* ---------- tables ---------- */
 .table-wrap { overflow-x: auto; }

@@ -41,6 +41,8 @@ def init_db():
         if cols and "area_type" not in cols:
             con.execute("ALTER TABLE devices ADD COLUMN area_type TEXT NOT NULL DEFAULT 'farm' "
                         "CHECK (area_type IN ('farm','greenhouse','cattle_shed','vehicle_area','storage','other'))")
+        if cols and "last_ip" not in cols:
+            con.execute("ALTER TABLE devices ADD COLUMN last_ip TEXT")
         con.executescript((config.HERE / "schema.sql").read_text(encoding="utf-8"))
 
 
@@ -102,11 +104,11 @@ def save_reading(r):
     stamp = now_text()
     with connect() as con:
         con.execute(
-            """INSERT INTO devices(device_id, location, area_type, first_seen, last_seen)
-               VALUES (?, ?, ?, ?, ?)
+            """INSERT INTO devices(device_id, location, area_type, first_seen, last_seen, last_ip)
+               VALUES (?, ?, ?, ?, ?, ?)
                ON CONFLICT(device_id) DO UPDATE SET location = excluded.location, area_type = excluded.area_type,
-                                                    last_seen = excluded.last_seen""",
-            (r["device_id"], r["location"], r.get("area_type", "farm"), stamp, stamp),
+                                                    last_seen = excluded.last_seen, last_ip = excluded.last_ip""",
+            (r["device_id"], r["location"], r.get("area_type", "farm"), stamp, stamp, r.get("ip")),
         )
         dev = con.execute("SELECT co_clean_raw, gas_clean_raw FROM devices WHERE device_id = ?", (r["device_id"],)).fetchone()
         co_pct = level_pct(r["co_raw"], dev["co_clean_raw"])
@@ -183,7 +185,7 @@ def dashboard(device_id=None):
         (device_id, since),
     )[0]
     areas = rows(
-        """SELECT d.device_id, d.location AS area, d.area_type, d.last_seen, r.air_score, r.status,
+        """SELECT d.device_id, d.location AS area, d.area_type, d.last_seen, d.last_ip, r.air_score, r.status,
                   r.temperature_c, r.humidity_pct, r.co_level_pct, r.gas_level_pct
            FROM devices d
            LEFT JOIN readings r ON r.reading_id = (SELECT MAX(reading_id) FROM readings WHERE device_id = d.device_id)
@@ -263,7 +265,7 @@ def run_safe_select(sql, max_rows=200, seconds=2.0):
             raise Blocked(str(exc)) from exc
         except sqlite3.DatabaseError as exc:
             code = getattr(exc, "sqlite_errorcode", None)
-            if code in (sqlite3.SQLITE_AUTH, getattr(sqlite3, "SQLITE_READONLY", 8)) or "prohibited" in str(exc) \
+            if code in (getattr(sqlite3, "SQLITE_AUTH", 23), getattr(sqlite3, "SQLITE_READONLY", 8)) or "prohibited" in str(exc) \
                     or "not authorized" in str(exc) or "readonly" in str(exc):
                 raise Blocked("This query tried to touch something that is not allowed: " + str(exc)) from exc
             raise

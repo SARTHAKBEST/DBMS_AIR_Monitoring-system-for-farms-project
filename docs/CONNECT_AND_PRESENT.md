@@ -39,6 +39,18 @@ Follow the steps from top to bottom. Total time: about 45 minutes the first time
 
 ---
 
+## 1b. Which key goes where (important!)
+
+| Key | Where it comes from | Where it goes | Looks like |
+|---|---|---|---|
+| **OpenAI API key** | platform.openai.com → API keys | **only** `backend\.env` → `OPENAI_API_KEY=` | `sk-proj-…` (starts with **sk-**) |
+| **DEVICE_KEY** | made automatically in `backend\.env`, printed in the black window | `backend\.env` (already there) **and** the `.ino` line `DEVICE_KEY` | random, e.g. `WK-cf8gEqV6u3RZI` |
+| ~~ESP_API_KEY~~, ~~SENSOR_API_KEY~~ | the **old ChatGPT project** | **not used**: don't add them | — |
+
+Lines like `ESP_API_KEY=paste_your_previous_ESP_API_KEY_value` are **template text, not keys**. If something that isn't an `sk-` key is pasted into `OPENAI_API_KEY`, the black window now shows a `WARNING` and the chatbot runs in **offline mode** (ready-made queries) instead of failing.
+
+---
+
 ## 2. Tonight: set up the laptop (one time, ~15 min)
 
 1. Install **Python 3.10+** (python.org, tick **"Add python.exe to PATH"**), **Node.js LTS** (nodejs.org), **Arduino IDE 2** (arduino.cc).
@@ -79,7 +91,23 @@ Follow the steps from top to bottom. Total time: about 45 minutes the first time
    const char* AREA_TYPE = "farm";                // farm, greenhouse, cattle_shed, vehicle_area, storage, other
    ```
 5. Upload it. Serial Monitor shows `-> saved: {"ok":true,"status":"GOOD",...}` every 3 seconds.
-6. Dashboard → **Live raw data** shows your area with today's **date** and **time** in each row. ✅ Hardware + software are connected.
+6. The Serial Monitor prints the **ESP32's own local link**:
+   ```
+   =====================================================================
+    ESP32 local test page : http://192.168.1.73/   (or http://farm-air.local/)
+    Full dashboard        : http://192.168.1.50:8000   (open on the laptop as http://localhost:8000)
+   =====================================================================
+   ```
+   Open **http://192.168.1.73/** (your number) in a browser on the laptop or a phone on the same Wi-Fi. It shows the live temperature, humidity and raw MQ values, refreshes every 3 s, and says **"Saved in the laptop database"** when everything is connected. If it says "Cannot reach the laptop" or "DEVICE_KEY is wrong", the message tells you what to fix. The same link is also in the dashboard's **All areas** table (column "ESP32 test page").
+7. Dashboard → **Live raw data** shows your area with today's **date** and **time** in each row. ✅ Hardware + software are connected.
+
+### Run with your REAL dataset
+1. Double-click **`6_REMOVE_DEMO_DATA.bat`**: removes only the pretend `DEMO-…` areas. Your ESP32 readings stay.
+2. Leave the ESP32 running: a new raw reading is stored every 3 s (about 1,200 per hour) in **`backend\farm_air.db`**. It survives restarts.
+3. Ask the chatbot about it, e.g. *"Show the latest 20 readings"*, *"Average temperature and humidity per hour today"*, *"When was the gas value highest today?"*. Every table has **Date** and **Time** columns.
+4. **Database** tab → **Download REAL dataset (CSV)** → opens in Excel (all readings with date, time, area, raw values, AQI estimate, status).
+5. To record a second place, change `DEVICE_ID`, `LOCATION`, `AREA_TYPE` in the `.ino`, upload, and move the box.
+6. Phone view of the full dashboard: set `DASHBOARD_ON_LAN=yes` in `backend\.env`, restart, open `http://LAPTOP-IP:8000` on the phone (same Wi-Fi).
 
 > **Use your phone hotspot for the presentation** (2.4 GHz / "maximise compatibility" ON). Connect the laptop AND the ESP32 to it, start `2_START_PROJECT.bat`, and check the IP in the black window. If the IP changed from last night, update `SERVER_URL` in the `.ino` and upload again.
 
@@ -131,3 +159,6 @@ If there is no internet, or OpenAI is off, the chatbot still answers with the cl
 | ESP32 `401` | DEVICE_KEY in the `.ino` ≠ `backend\.env`: copy it again |
 | Chatbot says `OpenAI error 401/429` | wrong key / no billing credit on platform.openai.com |
 | `Port 8000 already in use` | another start window is still open: close it |
+| Black window: `WARNING … does not look like an OpenAI key` | paste the real `sk-…` key in `backend\.env`, save, restart `2_START_PROJECT.bat` |
+| ESP32 test page doesn't open | use the exact IP from the Serial Monitor; phone and ESP32 on the same Wi-Fi (not mobile data) |
+| Dashboard is a blank white page | fixed in this version; if it still happens run `1_SETUP_FIRST_TIME.bat` again (rebuilds the dashboard) |

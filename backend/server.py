@@ -7,10 +7,11 @@ It does 3 jobs:
   2. Gives data to the React dashboard     GET  /api/dashboard, /api/readings, ...
   3. Talks to OpenAI for the AI assistant  POST /api/ask, /api/advice
 """
+import csv
 import hmac
+import io
 import json
 import math
-import mimetypes
 import re
 import socket
 import sqlite3
@@ -26,6 +27,12 @@ import database
 DIST = config.HERE.parent / "frontend" / "dist"   # React build output (npm run build)
 LANGUAGES = {"English", "Hindi", "Marathi"}
 DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+# Fixed file types. (Python's mimetypes asks the Windows registry, which on many PCs says .js = text/plain,
+# and then the browser refuses to run the React dashboard -> blank page.)
+CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                 ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+                 ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+                 ".jpg": "image/jpeg", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 
 
 # ---------------------------------------------------------------- checking ESP32 data
@@ -82,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
     def send_file(self, path):
         body = path.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+        self.send_header("Content-Type", CONTENT_TYPES.get(path.suffix.lower(), "application/octet-stream"))
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -133,6 +140,7 @@ class Handler(BaseHTTPRequestHandler):
             if not config.DEVICE_KEY or not hmac.compare_digest(key.encode(), config.DEVICE_KEY.encode()):
                 return self.send_json(401, {"error": "Wrong DEVICE_KEY"}, compact=True)
             reading = validate_reading(self.read_json())
+            reading["ip"] = self.client_address[0]          # remember the ESP32's address (for its test page link)
             saved = database.save_reading(reading)
             alerts = database.farm_alerts(saved)
             print(f"[{saved['recorded_at']}] {saved['device_id']}: T={saved['temperature_c']}°C H={saved['humidity_pct']}% "
@@ -159,6 +167,25 @@ class Handler(BaseHTTPRequestHandler):
                        FROM readings ORDER BY recorded_at DESC, reading_id DESC LIMIT ?""", (limit,)))
             if path == "/api/quick":
                 return self.send_json(200, [{"id": k, "label": v[0]} for k, v in database.QUICK_QUESTIONS.items()])
+            if path == "/api/export.csv":          # the whole real dataset, opens in Excel
+                data = database.rows(
+                    """SELECT date(r.recorded_at) AS date, time(r.recorded_at) AS time, d.location AS area, d.area_type,
+                              r.device_id, r.temperature_c, r.humidity_pct, r.co_raw, r.gas_raw, r.co_level_pct,
+                              r.gas_level_pct, r.air_score AS aqi_estimate, r.status, r.reading_id
+                       FROM readings r JOIN devices d ON d.device_id = r.device_id
+                       WHERE ? = '' OR r.device_id NOT LIKE 'DEMO-%'
+                       ORDER BY r.recorded_at, r.reading_id""", ("" if query.get("demo", "1") == "1" else "real",))
+                buf = io.StringIO()
+                writer = csv.writer(buf)
+                writer.writerow(data[0].keys() if data else ["date", "time"])
+                writer.writerows([list(r.values()) for r in data])
+                body = buf.getvalue().encode("utf-8-sig")       # -sig so Excel shows °C etc. correctly
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", "attachment; filename=farm_air_readings.csv")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return self.wfile.write(body)
             if path == "/api/ai-log":
                 return self.send_json(200, database.rows(
                     """SELECT date(asked_at) AS date, time(asked_at) AS time, query_id, question, attempt,
@@ -227,8 +254,17 @@ def laptop_ip():
 
 
 def main():
+    try:                                     # never crash because the Windows console can't print a symbol
+        sys.stdout.reconfigure(errors="replace")
+    except AttributeError:
+        pass
     database.init_db()
-    server = ThreadingHTTPServer(("0.0.0.0", config.PORT), Handler)
+    try:
+        server = ThreadingHTTPServer(("0.0.0.0", config.PORT), Handler)
+    except OSError:
+        print(f"Port {config.PORT} is already in use: the project is probably already running in another window. "
+              "Close that window (or change PORT in backend/.env) and start again.")
+        sys.exit(1)
     ip = laptop_ip()
     print("=" * 66)
     print(" Farm Air Monitor backend is running")
@@ -237,6 +273,10 @@ def main():
     print(f"   Put in ESP32     : SERVER_URL = \"http://{ip}:{config.PORT}/api/readings\"")
     print(f"                      DEVICE_KEY = \"{config.DEVICE_KEY}\"")
     print(f"   OpenAI assistant : {'ON (' + config.OPENAI_MODEL + ')' if config.OPENAI_API_KEY else 'OFF - add OPENAI_API_KEY to backend/.env'}")
+    if config.DASHBOARD_ON_LAN:
+        print(f"   Phone dashboard  : http://{ip}:{config.PORT}   (same Wi-Fi)")
+    for warning in config.WARNINGS:
+        print("   WARNING          : " + warning)
     print("   Stop with Ctrl+C")
     print("=" * 66, flush=True)
     try:

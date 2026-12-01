@@ -3,6 +3,7 @@
 An ESP32 reads **temperature + humidity (DHT11)**, **carbon monoxide (MQ-7)** and **smoke/gases (MQ-135 or MQ-2)** and sends them over Wi-Fi every 3 seconds to a laptop.
 The laptop stores them in a **SQLite database** and shows them on a **React dashboard**. An **OpenAI assistant** answers questions about the data in plain English (by writing safe, read-only SQL) and gives farm advice.
 
+**🟢 Windows: open [START_HERE.txt](START_HERE.txt) first.**
 **⭐ For the presentation: [docs/CONNECT_AND_PRESENT.md](docs/CONNECT_AND_PRESENT.md)**: how the files connect, double-click setup, test the chatbot, 5-minute demo script.
 **👉 Beginner guide: [docs/GUIDE.md](docs/GUIDE.md)**: the complete step-by-step beginner guide (wiring hole-by-hole, software, OpenAI key, viva notes).
 **🧪 Then: [docs/TESTING.md](docs/TESTING.md)**: 5 tests in order (hardware test sketch → software → real ESP32 → OpenAI English→SQL → full demo).
@@ -15,6 +16,8 @@ The laptop stores them in a **SQLite database** and shows them on a **React dash
 ## Features
 * Raw readings every 3 s from the ESP32, every one stored in SQLite with date + time; live raw-data table on the dashboard.
 * **AI chatbot**: normal English → SQL (OpenAI) → read-only query → table with **Date and Time columns first**, CSV download, SQL shown, follow-up questions; offline fallback to ready-made queries.
+* ESP32 local test page (`http://ESP32-IP/`, link printed in the Serial Monitor and shown in the dashboard) with live sensor values and "saved in database" status.
+* Real dataset export: Database tab → Download CSV (`/api/export.csv`).
 * Areas (farm, greenhouse, cattle shed, vehicle area…) with AQI-style estimates, farm alerts, AI farm advice (English/Hindi/Marathi).
 
 ## Folders
