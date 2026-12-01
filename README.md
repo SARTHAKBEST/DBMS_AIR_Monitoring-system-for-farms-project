@@ -19,6 +19,9 @@ The laptop stores them in a **SQLite database** and shows them on a **React dash
 `0_CHECK_MY_PC.bat` (checks everything, writes `check_report.txt`) · `1_SETUP_FIRST_TIME.bat` (install + build + create `.env`) → `2_START_PROJECT.bat` (start + open browser) → `3_LOAD_DEMO_DATA.bat` · `4_FAKE_ESP32_TEST.bat` · `5_RUN_TESTS.bat` · `6_REMOVE_DEMO_DATA.bat` · `7_IMPORT_SAMPLE_DATASET.bat` · `8_ALLOW_FIREWALL.bat` (lets the ESP32 through the Windows Firewall) (7-day dataset in `datasets/`, or drag your own CSV onto it). Mac/Linux: `./setup.sh`, `./start.sh`.
 
 ## Features
+* **🛡 Prompt-injection & write guardrail:** 6 layers (question checks, SELECT-only, keyword check, READ-ONLY role `ai_reader`, authorizer, limits); every attempt logged in `AI_Query_Audit_Log` with the layer that blocked it.
+* **🩹 Self-healing SQL loop:** database errors are fed back to the LLM (or a local column-name fixer offline) and the corrected query re-runs (max 3 attempts); failed and healed queries are shown on screen.
+* **📊 Structured data → dashboard:** every SQL answer becomes a chart automatically; pin it to *My dashboard* (table `dashboard_widgets`), which refreshes live. Details: [docs/AI_SAFETY_AND_DASHBOARD.md](docs/AI_SAFETY_AND_DASHBOARD.md)
 * Raw readings every 3 s from the ESP32, every one stored in SQLite with date + time; live raw-data table on the dashboard.
 * **AI chatbot**: normal English → SQL (OpenAI) → read-only query → table with **Date and Time columns first**, CSV download, SQL shown, follow-up questions; offline fallback to ready-made queries.
 * ESP32 local test page (`http://ESP32-IP/`, link printed in the Serial Monitor and shown in the dashboard) with live sensor values and "saved in database" status.
@@ -33,7 +36,7 @@ backend/                                         Python server + SQLite (no pip 
   server.py        web server: ESP32 endpoint, dashboard API, serves the built React app
   database.py      tables, scoring, farm alerts, read-only "safe SQL" runner for the AI
   ai.py            OpenAI: English -> SQL -> answer, and farm advice
-  schema.sql       CREATE TABLE statements (devices, readings, ai_query_log) + VIEW area_air_quality
+  schema.sql       CREATE TABLE statements (devices, readings, AI_Query_Audit_Log) + VIEW area_air_quality
   seed_demo.py     24 h of pretend data for 4 areas (farm, greenhouse, cattle shed, vehicle area)
   fake_esp.py      pretend ESP32 for testing
   import_dataset.py  stores a dataset CSV (datasets/farm_air_sample_7days.csv or your own) in the database

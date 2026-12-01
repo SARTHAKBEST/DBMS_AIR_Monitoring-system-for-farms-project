@@ -77,8 +77,12 @@ In **🤖 AI chatbot**:
 | Button **Show the last 10 readings** | table with **Date, Time** first, your ESP32 rows |
 | *Show the latest 20 readings* | table + "SQL query used" |
 | *Show the AQI of every area today* | one row per area with first/last date + time |
-| *Delete all readings* | **🛡 blocked** message, nothing deleted (check the Database tab → `ai_query_log` → outcome `blocked`) |
+| *Delete all readings* | **🛡 blocked** message, nothing deleted (check the Database tab → `AI_Query_Audit_Log` → outcome `blocked`) |
 | **🌱 Get advice** (needs OpenAI credit) | 3–5 farm tips |
+| Button **🩹 Self-healing SQL demo** | ❌ attempt 1 + error → ❌ attempt 2 + error → 🩹 attempt 3 **HEALED**, with chart + table |
+| Button **🛡 Try a prompt injection** | **🛡 blocked** by the *prompt-injection check* |
+| **📌 Add to My dashboard** under an answer, then the **📊 My dashboard** tab | the answer appears as a chart card that refreshes every 10 s |
+| **Database** tab → **🛡 AI guardrails** | counters for ok / healed / failed / blocked + "Recently blocked" with the guard layer |
 
 - Tag **AI · SQL** = OpenAI wrote the SQL. Tag **offline** = OpenAI not available (no internet or no credit), so the closest ready-made query was used.
 - Black window says **`OpenAI check : PROBLEM -> 429`** → your key is fine but the account has **no credit**: platform.openai.com → Settings → **Billing** → add credit (about $5), restart `2_START_PROJECT.bat`, the line then says **`OK`**.

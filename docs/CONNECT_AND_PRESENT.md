@@ -16,7 +16,7 @@ Follow the steps from top to bottom. Total time: about 45 minutes the first time
  backend/server.py  ── the "post office" on the laptop (port 8000)
    │  checks DEVICE_KEY (from backend/.env), checks the numbers
    ▼
- backend/database.py ──► backend/farm_air.db  (SQLite: devices, readings, ai_query_log, VIEW area_air_quality)
+ backend/database.py ──► backend/farm_air.db  (SQLite: devices, readings, AI_Query_Audit_Log, VIEW area_air_quality)
    ▲        every raw reading is stored with date + time, nothing is thrown away
    │
  backend/ai.py ──► OpenAI           CONNECTION 2  ──►  OPENAI_API_KEY in backend/.env
@@ -138,8 +138,8 @@ If there is no internet, or OpenAI is off, the chatbot still answers with the cl
 1. **Before people arrive:** phone hotspot on → laptop + ESP32 connected → `2_START_PROJECT.bat` → dashboard open, ESP32 green dot "online".
 2. **Hardware (1 min):** "The ESP32 reads 3 sensors every 3 seconds: DHT11 temperature + humidity, MQ-7 carbon monoxide, MQ-135/MQ-2 smoke and gases. The MQ outputs go through 2 resistors because 5 V would damage the ESP32."
 3. **Real-time raw data (1 min):** Live monitor → the **Live raw data** table grows every 3 s. Breathe on the DHT11 → humidity rises. Incense smoke near the MQ sensor → gas raw value and AQI estimate rise → red LED.
-4. **Database (1 min):** Database tab → tables `devices`, `readings` (every raw reading with date + time), `ai_query_log`, VIEW `area_air_quality`. Mention primary key, foreign key, CHECK constraints, index, view.
-5. **AI chatbot (2 min):** "Show the AQI of every area today" → table + SQL. A follow-up: "only the vehicle area". Then "Delete all readings" → blocked → Database tab → `ai_query_log` shows `blocked`. Explain the 5 safety locks (only SELECT, one statement, read-only database, authorizer, time/row limit).
+4. **Database (1 min):** Database tab → tables `devices`, `readings` (every raw reading with date + time), `AI_Query_Audit_Log`, VIEW `area_air_quality`. Mention primary key, foreign key, CHECK constraints, index, view.
+5. **AI chatbot (2 min):** "Show the AQI of every area today" → table + SQL. A follow-up: "only the vehicle area". Then "Delete all readings" → blocked → Database tab → `AI_Query_Audit_Log` shows `blocked`. Explain the 5 safety locks (only SELECT, one statement, read-only database, authorizer, time/row limit).
 6. **Honest limits:** "The AQI here is an estimate from low-cost gas sensors compared with fresh air, not an official AQI (that needs PM2.5 sensors)."
 
 ### Backup plans
@@ -151,6 +151,11 @@ If there is no internet, or OpenAI is off, the chatbot still answers with the cl
 | Black window closed | double-click `2_START_PROJECT.bat` again (data is safe in `backend\farm_air.db`) |
 
 ---
+
+## 5b. Show the 3 advanced features (2 minutes), see [AI_SAFETY_AND_DASHBOARD.md](AI_SAFETY_AND_DASHBOARD.md)
+1. **Guardrail:** chatbot → **🛡 Try "Drop all tables"** and **🛡 Try a prompt injection** → both blocked → Database tab → **🛡 AI guardrails** shows the blocked rows from `AI_Query_Audit_Log`.
+2. **Self-healing:** chatbot → **🩹 Self-healing SQL demo** → point at ❌ failed query + exact error → 🩹 healed query + result.
+3. **Dashboard:** ask "Show the AQI of every area today" → chart appears → **📌 Add to My dashboard** → open **📊 My dashboard**.
 
 ## 6. Quick fixes
 | Problem | Fix |

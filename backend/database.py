@@ -1,4 +1,5 @@
 """Everything that talks to the SQLite database lives here."""
+import difflib
 import re
 import sqlite3
 import time
@@ -43,7 +44,16 @@ def init_db():
                         "CHECK (area_type IN ('farm','greenhouse','cattle_shed','vehicle_area','storage','other'))")
         if cols and "last_ip" not in cols:
             con.execute("ALTER TABLE devices ADD COLUMN last_ip TEXT")
+        tables = {r[0].lower() for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         con.executescript((config.HERE / "schema.sql").read_text(encoding="utf-8"))
+        if "ai_query_log" in tables:                    # upgrade: old audit table -> AI_Query_Audit_Log
+            con.execute("""INSERT INTO AI_Query_Audit_Log(query_id, request_id, asked_at, question, attempt, generated_sql, outcome, detail)
+                           SELECT query_id, 'old-' || query_id, asked_at, question, attempt, generated_sql, outcome, detail
+                           FROM ai_query_log""")
+            con.execute("DROP TABLE ai_query_log")
+        if "dashboard_widgets" not in tables:           # first run: a few ready-made dashboard charts
+            con.executemany("INSERT INTO dashboard_widgets(title, sql_text, chart, created_at) VALUES (?, ?, ?, ?)",
+                            [(t, q, c, now_text()) for t, q, c in DEFAULT_WIDGETS])
 
 
 # ---------------------------------------------------------------- scoring
@@ -145,12 +155,22 @@ def calibrate(device_id):
         return {"device_id": device_id, "co_clean_raw": co, "gas_clean_raw": gas, "samples": avg["n"]}
 
 
-def log_ai(question, attempt, sql, outcome, detail):
+def log_ai(request_id, question, attempt, sql, outcome, detail, layer=None):
+    """Write one line in the AI_Query_Audit_Log table."""
     with connect() as con:
         con.execute(
-            "INSERT INTO ai_query_log(asked_at, question, attempt, generated_sql, outcome, detail) VALUES (?, ?, ?, ?, ?, ?)",
-            (now_text(), question, attempt, sql, outcome, (detail or "")[:500]),
+            """INSERT INTO AI_Query_Audit_Log(request_id, asked_at, question, attempt, generated_sql, outcome, guard_layer, detail)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (request_id, now_text(), question[:1000], attempt, sql, outcome, layer, (detail or "")[:500]),
         )
+
+
+def audit_stats():
+    counts = {r["outcome"]: r["n"] for r in rows("SELECT outcome, COUNT(*) AS n FROM AI_Query_Audit_Log GROUP BY outcome")}
+    blocked = rows("""SELECT date(asked_at) AS date, time(asked_at) AS time, question, guard_layer, detail
+                      FROM AI_Query_Audit_Log WHERE outcome = 'blocked' ORDER BY query_id DESC LIMIT 8""")
+    healed = rows("""SELECT COUNT(DISTINCT request_id) AS n FROM AI_Query_Audit_Log WHERE outcome = 'healed'""")[0]["n"]
+    return {"counts": counts, "recent_blocked": blocked, "healed_requests": healed}
 
 
 # ---------------------------------------------------------------- reads for the dashboard
@@ -221,7 +241,40 @@ _RECURSIVE = getattr(sqlite3, "SQLITE_RECURSIVE", 33)
 
 
 class Blocked(Exception):
-    """SQL tried to do something that is not allowed (write, pragma, secret tables...)."""
+    """SQL (or a question) tried to do something that is not allowed. .layer = which guardrail stopped it."""
+
+    def __init__(self, message, layer="database guard"):
+        super().__init__(message)
+        self.layer = layer
+
+
+READER_ROLE = "ai_reader"     # the AI's database role: read-only connection + query_only + table whitelist
+FORBIDDEN_KEYWORDS = re.compile(
+    r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum|reindex|truncate|grant|revoke)\b", re.I)
+
+
+def _without_strings(sql):
+    """Hide text inside '...' so a word like 'drop' inside a quoted value does not count."""
+    return re.sub(r"'(?:[^']|'')*'", "''", sql)
+
+
+def guard_sql(sql):
+    """Write-guardrail on the SQL text, BEFORE it reaches the database. Raises Blocked or returns clean SQL."""
+    s = (sql or "").strip().rstrip(";").strip()
+    if not s:
+        raise Blocked("The AI returned no SQL.", "statement check")
+    bare = _without_strings(s)
+    if "--" in bare or "/*" in bare:
+        raise Blocked("SQL comments are not allowed (they can hide injected commands).", "statement check")
+    if ";" in bare:
+        raise Blocked("Only ONE SQL statement is allowed (no ';' chaining).", "statement check")
+    if not re.match(r"(?is)^select\b", s):
+        first = (s.split(None, 1) or ["?"])[0].upper()
+        raise Blocked(f"Only queries that start with SELECT may run - this one starts with {first}.", "SELECT-only check")
+    bad = FORBIDDEN_KEYWORDS.search(bare)
+    if bad:
+        raise Blocked(f"Forbidden keyword {bad.group(1).upper()} found - the AI may only read data.", "keyword check")
+    return s
 
 
 def _make_authorizer(real_tables):
@@ -243,15 +296,12 @@ def _make_authorizer(real_tables):
 
 
 def run_safe_select(sql, max_rows=200, seconds=2.0):
-    """Run SQL written by the AI with 5 safety locks:
-    1) only SELECT / WITH   2) one statement only   3) database opened READ-ONLY
-    4) authorizer allows only reading readings/devices   5) 2-second time limit + row limit."""
-    sql = (sql or "").strip().rstrip(";").strip()
-    if not sql:
-        raise Blocked("Empty SQL.")
-    first = sql.split(None, 1)[0].upper()
-    if first not in ("SELECT", "WITH"):
-        raise Blocked("Only SELECT queries are allowed. The database is read-only for the AI.")
+    """Run SQL written by the AI behind 4 database guardrails (the question was already checked in ai.py):
+    1) text guard: must start with SELECT, one statement, no comments, no DROP/DELETE/UPDATE/ALTER/... keywords
+    2) READ-ONLY role 'ai_reader': database opened read-only + PRAGMA query_only
+    3) authorizer: may only READ readings / devices / area_air_quality (not the audit log, not system tables)
+    4) 2-second time limit + 200-row limit."""
+    sql = guard_sql(sql)
     uri = config.DB_PATH.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=5)) as con:
         con.execute("PRAGMA query_only = ON")
@@ -262,16 +312,71 @@ def run_safe_select(sql, max_rows=200, seconds=2.0):
         try:
             cur = con.execute(sql)
         except sqlite3.ProgrammingError as exc:   # e.g. two statements in one string
-            raise Blocked(str(exc)) from exc
+            raise Blocked(str(exc), "statement check") from exc
         except sqlite3.DatabaseError as exc:
             code = getattr(exc, "sqlite_errorcode", None)
             if code in (getattr(sqlite3, "SQLITE_AUTH", 23), getattr(sqlite3, "SQLITE_READONLY", 8)) or "prohibited" in str(exc) \
                     or "not authorized" in str(exc) or "readonly" in str(exc):
-                raise Blocked("This query tried to touch something that is not allowed: " + str(exc)) from exc
+                raise Blocked("The read-only role refused it: " + str(exc), "read-only role (authorizer)") from exc
             raise
         columns = [c[0] for c in cur.description or []]
         data = cur.fetchmany(max_rows + 1)
     return {"columns": columns, "rows": [list(r) for r in data[:max_rows]], "truncated": len(data) > max_rows}
+
+
+# ---------------------------------------------------------------- local SQL healer (used when OpenAI is not available)
+def known_names():
+    cols = set()
+    for table in ALLOWED_TABLES:
+        cols.update(r["name"] for r in rows(f"PRAGMA table_info({table})"))
+    return sorted(cols), sorted(ALLOWED_TABLES)
+
+
+def local_heal(sql, error):
+    """Fixes the most common AI mistake - a wrong column/table name - by picking the closest real name.
+    Returns (fixed_sql, explanation) or (None, None)."""
+    columns, tables = known_names()
+    m = re.search(r"no such column: ([\w.]+)", error or "")
+    if m:
+        wrong = m.group(1).split(".")[-1]
+        aliases = re.findall(r"(?i)\bAS\s+(\w+)", sql)
+        match = difflib.get_close_matches(wrong.lower(), columns + aliases, n=1, cutoff=0.6)
+        if match:
+            return re.sub(rf"\b{re.escape(wrong)}\b", match[0], sql), f"column {wrong} -> {match[0]}"
+    m = re.search(r"no such table: (\w+)", error or "")
+    if m:
+        match = difflib.get_close_matches(m.group(1).lower(), tables, n=1, cutoff=0.6)
+        if match:
+            return re.sub(rf"\b{re.escape(m.group(1))}\b", match[0], sql), f"table {m.group(1)} -> {match[0]}"
+    return None, None
+
+
+# ---------------------------------------------------------------- structured data -> dashboard widgets
+def list_widgets():
+    out = []
+    for w in rows("SELECT widget_id, title, sql_text, chart, created_at FROM dashboard_widgets ORDER BY widget_id"):
+        try:
+            w["result"] = with_date_time(run_safe_select(w["sql_text"]))
+        except (Blocked, sqlite3.Error) as exc:
+            w["error"] = str(exc)
+        out.append(w)
+    return out
+
+
+def add_widget(title, sql_text, chart="auto"):
+    if chart not in ("auto", "line", "bar", "kpi", "table"):
+        raise ValueError("Unknown chart type")
+    title = (title or "").strip()[:120] or "My chart"
+    run_safe_select(sql_text)                      # same guardrails: only safe SELECTs can be pinned
+    with connect() as con:
+        cur = con.execute("INSERT INTO dashboard_widgets(title, sql_text, chart, created_at) VALUES (?, ?, ?, ?)",
+                          (title, guard_sql(sql_text), chart, now_text()))
+        return cur.lastrowid
+
+
+def delete_widget(widget_id):
+    with connect() as con:
+        con.execute("DELETE FROM dashboard_widgets WHERE widget_id = ?", (int(widget_id),))
 
 
 # ---------------------------------------------------------------- Date + Time columns in every answer table
@@ -342,6 +447,23 @@ def offline_match(question):
             return qid
     return None
 
+
+DEFAULT_WIDGETS = [
+    ("Temperature & humidity, last 6 hours (10-minute averages)",
+     "SELECT substr(recorded_at,1,15) || '0:00' AS recorded_at, ROUND(AVG(temperature_c),1) AS avg_temp_c, "
+     "ROUND(AVG(humidity_pct),1) AS avg_humidity_pct FROM readings "
+     "WHERE recorded_at >= datetime('now','localtime','-6 hours') GROUP BY substr(recorded_at,1,15) ORDER BY 1", "line"),
+    ("AQI estimate by area (last 24 h)",
+     "SELECT d.location AS area, ROUND(AVG(r.air_score),0) AS avg_aqi_estimate, MAX(r.air_score) AS worst_aqi_estimate, "
+     "MAX(r.recorded_at) AS last_reading FROM devices d JOIN readings r ON r.device_id = d.device_id "
+     "WHERE r.recorded_at >= datetime('now','localtime','-1 day') GROUP BY d.device_id, d.location ORDER BY avg_aqi_estimate DESC", "bar"),
+    ("Readings per air status (last 24 h)",
+     "SELECT status, COUNT(*) AS readings, MAX(recorded_at) AS last_reading FROM readings "
+     "WHERE recorded_at >= datetime('now','localtime','-1 day') GROUP BY status ORDER BY readings DESC", "bar"),
+    ("Latest reading",
+     "SELECT r.recorded_at, d.location AS area, r.temperature_c, r.humidity_pct, r.air_score AS aqi_estimate "
+     "FROM readings r JOIN devices d ON d.device_id = r.device_id ORDER BY r.recorded_at DESC, r.reading_id DESC LIMIT 1", "kpi"),
+]
 
 QUICK_QUESTIONS = {
     "latest": ("Show the last 10 readings",

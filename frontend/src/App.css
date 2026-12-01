@@ -145,6 +145,40 @@ a.linkbtn { text-decoration: none; display: inline-flex; align-items: center; bo
 .sub { margin: 6px 0; padding-left: 20px; }
 .ok-tag { border-color: var(--good); }
 
+/* ---------- self-healing trace, auto charts, dashboard ---------- */
+.trace { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 10px 0; background: var(--page); }
+.trace h4 { margin: 0 0 6px; }
+.attempt { border-left: 4px solid var(--grid); padding: 4px 0 4px 10px; margin: 8px 0; }
+.attempt pre { margin: 6px 0; }
+.attempt-error { border-left-color: var(--critical); }
+.attempt-healed, .attempt-ok { border-left-color: var(--good); }
+.attempt-blocked { border-left-color: var(--serious); }
+.heal-arrow { color: var(--accent); font-weight: 600; }
+.tag-healed { border-color: var(--good); }
+.tag-blocked { border-color: var(--serious); }
+.pin-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.autochart { margin: 10px 0; }
+.chart-title { margin: 6px 0; font-size: 14px; text-transform: capitalize; }
+.metric-pick { font-size: 13px; color: var(--muted); display: inline-block; margin-bottom: 6px; }
+.metric-pick select { padding: 3px 8px; font-size: 13px; }
+.bars { display: grid; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 1.2fr) 3fr 64px; gap: 10px; align-items: center; font-size: 13px; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { background: var(--page); border-radius: 4px; height: 14px; }
+.bar-track i { display: block; height: 100%; background: var(--series); border-radius: 4px; min-width: 2px; }
+.bar-row b { text-align: right; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
+.kpi { background: var(--page); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.kpi span { font-size: 12px; color: var(--muted); text-transform: capitalize; }
+.kpi strong { font-size: 24px; }
+.kpi .kpi-text { font-size: 16px; }
+.widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.widget-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.widget-head h3 { margin: 0 0 8px; font-size: 16px; }
+.widget-foot { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; margin-top: 8px; }
+.small-btn { padding: 3px 10px; font-size: 12.5px; }
+.guard-list li { margin-bottom: 4px; }
+
 /* ---------- tables ---------- */
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }

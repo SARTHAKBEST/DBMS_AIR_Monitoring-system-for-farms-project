@@ -1,8 +1,9 @@
 -- Farm Air Monitor database (SQLite)
--- 3 tables + 1 view:
+-- 4 tables + 1 view:
 --   devices        -> one row per ESP32 box (the "who")
 --   readings       -> one row every time an ESP32 sends numbers (the "what" and "when")
---   ai_query_log   -> one row every time the AI assistant tries a SQL query (the "audit trail")
+--   AI_Query_Audit_Log -> one row every time the AI assistant tries a SQL query (the "audit trail")
+--   dashboard_widgets  -> charts pinned from the chatbot to "My dashboard"
 --   area_air_quality (VIEW) -> AQI-style summary per area
 
 CREATE TABLE IF NOT EXISTS devices (
@@ -48,12 +49,26 @@ SELECT d.device_id, d.location AS area, d.area_type,
 FROM devices d LEFT JOIN readings r ON r.device_id = d.device_id
 GROUP BY d.device_id, d.location, d.area_type;
 
-CREATE TABLE IF NOT EXISTS ai_query_log (
+-- Every question the AI assistant got, every SQL it tried, and what happened (audit trail).
+-- One question = one request_id; self-healing repair attempts share it (attempt 1, 2, 3).
+CREATE TABLE IF NOT EXISTS AI_Query_Audit_Log (
   query_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id     TEXT NOT NULL,
   asked_at       TEXT NOT NULL,
   question       TEXT NOT NULL,
   attempt        INTEGER NOT NULL DEFAULT 1,
   generated_sql  TEXT,
-  outcome        TEXT NOT NULL CHECK (outcome IN ('ok','blocked','error','ai_unavailable')),
-  detail         TEXT
+  outcome        TEXT NOT NULL CHECK (outcome IN ('ok','healed','blocked','error','ai_unavailable')),
+  guard_layer    TEXT,                           -- which guardrail stopped it (for outcome = 'blocked')
+  detail         TEXT                            -- error message / reason
+);
+CREATE INDEX IF NOT EXISTS idx_audit_request ON AI_Query_Audit_Log(request_id);
+
+-- Charts the user pinned from the chatbot to "My dashboard" (structured data -> dashboard).
+CREATE TABLE IF NOT EXISTS dashboard_widgets (
+  widget_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  title          TEXT NOT NULL,
+  sql_text       TEXT NOT NULL,                  -- re-run (read-only, guarded) every time the dashboard refreshes
+  chart          TEXT NOT NULL DEFAULT 'auto' CHECK (chart IN ('auto','line','bar','kpi','table')),
+  created_at     TEXT NOT NULL
 );

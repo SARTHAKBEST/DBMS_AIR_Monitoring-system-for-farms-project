@@ -343,9 +343,9 @@ The AI writes SQL, but it can **only read**. The backend uses **5 locks**:
 1. Only `SELECT` / `WITH` queries are accepted.
 2. Only **one** statement at a time (`SELECT 1; DELETE …` is refused).
 3. The database is opened in **read-only mode** for AI queries.
-4. An SQLite **authorizer** allows reading only the `readings` and `devices` tables (no `ai_query_log`, no `sqlite_master`, no `PRAGMA`, no `ATTACH`).
+4. An SQLite **authorizer** allows reading only the `readings` and `devices` tables (no `AI_Query_Audit_Log`, no `sqlite_master`, no `PRAGMA`, no `ATTACH`).
 5. A **2-second time limit** and a **200-row limit**.
-If the AI's SQL has an error, the backend sends the error back **once** so the AI can fix it. Every try (ok / error / blocked) is saved in the **`ai_query_log`** table → see the **Database** tab.
+If the AI's SQL has an error, the backend sends the error back **once** so the AI can fix it. Every try (ok / error / blocked) is saved in the **`AI_Query_Audit_Log`** table → see the **Database** tab.
 
 ---
 
@@ -379,7 +379,7 @@ devices (device_id PK, location, area_type, first_seen, last_seen, co_clean_raw,
 readings (reading_id PK, device_id FK → devices, recorded_at, temperature_c, humidity_pct,
           co_raw, gas_raw, co_level_pct, gas_level_pct, air_score, status)
 
-ai_query_log (query_id PK, asked_at, question, attempt, generated_sql, outcome, detail)
+AI_Query_Audit_Log (query_id PK, asked_at, question, attempt, generated_sql, outcome, detail)
 
 area_air_quality  (VIEW = saved SELECT: one row per area with avg/worst AQI estimate, avg temp, humidity)
 ```

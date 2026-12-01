@@ -4,10 +4,12 @@ import LivePage, { AREA_LABELS } from './components/LivePage.jsx'
 import ChatPage from './components/ChatPage.jsx'
 import DataPage from './components/DataPage.jsx'
 import ConnectPage from './components/ConnectPage.jsx'
+import DashboardPage from './components/DashboardPage.jsx'
 
 const TABS = [
   { id: 'live', label: 'Live monitor' },
   { id: 'ask', label: '🤖 AI chatbot' },
+  { id: 'dash', label: '📊 My dashboard' },
   { id: 'data', label: 'Database' },
   { id: 'connect', label: '📶 Connect ESP32' },
 ]
@@ -59,6 +61,7 @@ export default function App() {
         {data && tab === 'live' && <LivePage data={data} onChanged={refresh} onPickDevice={setDeviceId} />}
         {data && tab === 'ask' && <ChatPage aiEnabled={data.ai_enabled} model={data.model} />}
         {data && tab === 'data' && <DataPage />}
+        {tab === 'dash' && <DashboardPage />}
         {tab === 'connect' && <ConnectPage />}
       </main>
       <footer className="muted small">ESP32 + DHT11 + MQ-7 + MQ-135/MQ-2 → Python + SQLite → React · AI by OpenAI</footer>

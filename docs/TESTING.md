@@ -110,7 +110,7 @@ Open **http://localhost:5173**. You should see:
 * the **All areas** table: each area with its type (🌾 Farm, 🚜 Vehicle area, 🐄 Cattle shed…), **AQI estimate**, status, temperature, humidity;
 * "Test bench" with a **green dot** (fake ESP32 sending every 3 s) and the graphs growing;
 * **🤖 AI chatbot → Ready-made button "AQI estimate for every area…"** → a table (works **without** OpenAI);
-* **Database** tab → the real rows of `readings` and `ai_query_log`.
+* **Database** tab → the real rows of `readings` and `AI_Query_Audit_Log`.
 
 Also run the automatic tests (16 tests, about 2 seconds):
 ```bash
@@ -207,7 +207,7 @@ You type:  "Show the AQI of every area today"
    │
    ▼  second small OpenAI call: "explain these rows in 1-3 simple sentences"
    │
-   ▼  React shows: answer + table + SQL.   Every try is saved in table ai_query_log.
+   ▼  React shows: answer + table + SQL.   Every try is saved in table AI_Query_Audit_Log.
 ```
 
 ### 4.4 Questions to try (and the kind of SQL you'll see)
@@ -241,7 +241,7 @@ Also press **Get advice** (English / हिंदी / मराठी) for farm
 3. **Live monitor:** your real area is online (green dot) next to the demo areas. Show the AQI estimate, the 4 graphs and the farm alerts.
 4. Breathe on the DHT11 → humidity rises within 5–10 s. Incense smoke near the MQ-2 → gas % and AQI estimate rise → status Poor → **red LED** on the breadboard.
 5. **🤖 AI chatbot:** "Show the AQI of every area today" → table + SQL. Then "Which area had the worst air in the last hour?".
-6. Ask "Delete all readings" → blocked. **Database** tab → `ai_query_log` shows `blocked`.
+6. Ask "Delete all readings" → blocked. **Database** tab → `AI_Query_Audit_Log` shows `blocked`.
 7. Remove demo data when you only want real data: `py seed_demo.py --remove`.
 
 **Honest note for your report:** the "AQI estimate" comes from low-cost MQ gas sensors compared with fresh air. It is **not** an official AQI (that needs PM2.5/PM10 sensors) and not a safety alarm.

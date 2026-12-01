@@ -204,8 +204,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.wfile.write(body)
             if path == "/api/ai-log":
                 return self.send_json(200, database.rows(
-                    """SELECT date(asked_at) AS date, time(asked_at) AS time, query_id, question, attempt,
-                              generated_sql, outcome, detail FROM ai_query_log ORDER BY query_id DESC LIMIT 50"""))
+                    """SELECT date(asked_at) AS date, time(asked_at) AS time, query_id, request_id, question, attempt,
+                              outcome, guard_layer, generated_sql, detail
+                       FROM AI_Query_Audit_Log ORDER BY query_id DESC LIMIT 50"""))
+            if path == "/api/audit-stats":
+                return self.send_json(200, database.audit_stats())
+            if path == "/api/widgets":
+                return self.send_json(200, database.list_widgets())
             if not path.startswith("/api/"):
                 return self.serve_frontend(path)
 
@@ -235,6 +240,19 @@ class Handler(BaseHTTPRequestHandler):
                 if language not in LANGUAGES:
                     raise ValueError("Language must be one of " + ", ".join(sorted(LANGUAGES)))
                 return self.send_json(200, ai.advice(language))
+            if path == "/api/heal-demo":
+                return self.send_json(200, ai.heal_demo())
+            if path == "/api/widgets":
+                if not isinstance(body.get("sql"), str):
+                    raise ValueError("Send the SQL of the result you want to pin")
+                try:
+                    widget_id = database.add_widget(body.get("title"), body["sql"], body.get("chart", "auto"))
+                except database.Blocked as exc:
+                    raise ValueError("This SQL is not allowed on the dashboard: " + str(exc)) from exc
+                return self.send_json(201, {"widget_id": widget_id})
+            if path == "/api/widgets/delete":
+                database.delete_widget(body.get("widget_id"))
+                return self.send_json(200, {"ok": True})
             if path == "/api/calibrate":
                 device_id = body.get("device_id")
                 if not isinstance(device_id, str) or not DEVICE_ID_RE.match(device_id):
