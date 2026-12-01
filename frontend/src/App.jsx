@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getDashboard } from './api.js'
 import LivePage, { AREA_LABELS } from './components/LivePage.jsx'
-import AskPage from './components/AskPage.jsx'
+import ChatPage from './components/ChatPage.jsx'
 import DataPage from './components/DataPage.jsx'
 
 const TABS = [
   { id: 'live', label: 'Live monitor' },
-  { id: 'ask', label: 'AI assistant' },
+  { id: 'ask', label: '🤖 AI chatbot' },
   { id: 'data', label: 'Database' },
 ]
 
@@ -22,10 +22,10 @@ export default function App() {
       .catch((e) => setError(e.message))
   }, [deviceId])
 
-  // Ask the backend for fresh numbers every 5 seconds (the ESP32 also sends every 5 seconds)
+  // Ask the backend for fresh numbers every 2 seconds (the ESP32 sends raw readings every 3 seconds)
   useEffect(() => {
     refresh()
-    const timer = setInterval(refresh, 5000)
+    const timer = setInterval(refresh, 2000)
     return () => clearInterval(timer)
   }, [refresh])
 
@@ -55,7 +55,7 @@ export default function App() {
         {error && <p className="card warn" role="alert">{error}</p>}
         {!data && !error && <p className="muted">Loading…</p>}
         {data && tab === 'live' && <LivePage data={data} onChanged={refresh} onPickDevice={setDeviceId} />}
-        {data && tab === 'ask' && <AskPage aiEnabled={data.ai_enabled} model={data.model} />}
+        {data && tab === 'ask' && <ChatPage aiEnabled={data.ai_enabled} model={data.model} />}
         {data && tab === 'data' && <DataPage />}
       </main>
       <footer className="muted small">ESP32 + DHT11 + MQ-7 + MQ-135/MQ-2 → Python + SQLite → React · AI by OpenAI</footer>

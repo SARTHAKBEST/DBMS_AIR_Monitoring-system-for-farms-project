@@ -108,8 +108,8 @@ npm run dev
 ```
 Open **http://localhost:5173**. You should see:
 * the **All areas** table: each area with its type (🌾 Farm, 🚜 Vehicle area, 🐄 Cattle shed…), **AQI estimate**, status, temperature, humidity;
-* "Test bench" with a **green dot** (fake ESP32 sending every 5 s) and the graphs growing;
-* **AI assistant → Ready-made questions → "AQI estimate for every area…"** → a table (works **without** OpenAI);
+* "Test bench" with a **green dot** (fake ESP32 sending every 3 s) and the graphs growing;
+* **🤖 AI chatbot → Ready-made button "AQI estimate for every area…"** → a table (works **without** OpenAI);
 * **Database** tab → the real rows of `readings` and `ai_query_log`.
 
 Also run the automatic tests (16 tests, about 2 seconds):
@@ -119,7 +119,7 @@ cd backend
 ```bash
 py -m unittest discover -s tests -v
 ```
-✅ **Test 2 passes when the dashboard updates every 5 s and the tests say `OK`.** Stop `fake_esp.py` (Ctrl + C) afterwards.
+✅ **Test 2 passes when the dashboard updates every 3 s and the tests say `OK`.** Stop `fake_esp.py` (Ctrl + C) afterwards.
 
 ---
 
@@ -156,7 +156,7 @@ T=29.0 C  H=61.0 %  MQ7=520  GAS=610
 | `cannot reach laptop` | same Wi-Fi? IP correct (`ipconfig` → IPv4)? Windows Firewall → allow Python on **Private** networks, and set the Wi-Fi profile to **Private** |
 | `401: DEVICE_KEY is wrong` | copy DEVICE_KEY from `backend/.env` again |
 
-✅ **Test 3 passes when your real area appears on the dashboard and updates every 5 s.**
+✅ **Test 3 passes when your real area appears on the dashboard and updates every 3 s.**
 
 > **Areas, vehicles, farm…** One ESP32 box = one area. To record a second place (e.g. near the tractor parking), change `DEVICE_ID` (e.g. `esp32-road-01`), `LOCATION` (`"Tractor parking"`) and `AREA_TYPE` (`"vehicle_area"`), upload again and put the box there. The database keeps each area's data separately, so you can compare them. Until you have real data from several places, the demo data gives you 4 example areas.
 
@@ -176,7 +176,7 @@ T=29.0 C  H=61.0 %  MQ7=520  GAS=610
 🔒 Don't paste the key into chats, React files, the ESP32 code or GitHub. `backend/.env` is in `.gitignore`. If the key was ever shared, delete it at platform.openai.com → API keys and make a new one.
 
 ### 4.2 Ask a question
-Dashboard → **AI assistant** → type **"Show the AQI of every area today"** → **Ask**.
+Dashboard → **🤖 AI chatbot** → type **"Show the AQI of every area today"** → **Send**.
 
 You get 3 things:
 1. A short **English answer** (e.g. "The cattle shed has the worst air today, average AQI estimate about 105…").
@@ -246,7 +246,7 @@ Also press **Get advice** (English / हिंदी / मराठी) for farm
 2. `cd backend` → `py server.py` (key in `.env`). For the final demo build the dashboard once (`cd frontend` → `npm run build`), then only `py server.py` is needed: open **http://localhost:8000**.
 3. **Live monitor:** your real area is online (green dot) next to the demo areas. Show the AQI estimate, the 4 graphs and the farm alerts.
 4. Breathe on the DHT11 → humidity rises within 5–10 s. Incense smoke near the MQ-2 → gas % and AQI estimate rise → status Poor → **red LED** on the breadboard.
-5. **AI assistant:** "Show the AQI of every area today" → table + SQL. Then "Which area had the worst air in the last hour?".
+5. **🤖 AI chatbot:** "Show the AQI of every area today" → table + SQL. Then "Which area had the worst air in the last hour?".
 6. Ask "Delete all readings" → blocked. **Database** tab → `ai_query_log` shows `blocked`.
 7. Remove demo data when you only want real data: `py seed_demo.py --remove`.
 

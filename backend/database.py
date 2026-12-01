@@ -1,4 +1,5 @@
 """Everything that talks to the SQLite database lives here."""
+import re
 import sqlite3
 import time
 from contextlib import closing, contextmanager
@@ -189,7 +190,16 @@ def dashboard(device_id=None):
            ORDER BY d.location""")
     for a in areas:
         a["online"] = a["last_seen"] >= limit_online
+    # Real-time raw data feed: newest 15 readings from ALL devices, with separate date and time
+    live_feed = rows(
+        """SELECT date(r.recorded_at) AS date, time(r.recorded_at) AS time, d.location AS area, r.device_id,
+                  r.temperature_c, r.humidity_pct, r.co_raw, r.gas_raw, r.air_score AS aqi_estimate, r.status
+           FROM readings r JOIN devices d ON d.device_id = r.device_id
+           ORDER BY r.recorded_at DESC, r.reading_id DESC LIMIT 15""")
+    total = rows("SELECT COUNT(*) AS n FROM readings")[0]["n"]
     return {
+        "live_feed": live_feed,
+        "total_readings": total,
         "areas": areas,
         "devices": devices,
         "device_id": device_id,
@@ -262,12 +272,82 @@ def run_safe_select(sql, max_rows=200, seconds=2.0):
     return {"columns": columns, "rows": [list(r) for r in data[:max_rows]], "truncated": len(data) > max_rows}
 
 
+# ---------------------------------------------------------------- Date + Time columns in every answer table
+_DATETIME = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_PLAIN_TIME_NAMES = {"recorded_at", "datetime", "date_time", "timestamp", "reading_time", "time_stamp"}
+
+
+def with_date_time(result):
+    """Every SQL answer table gets DATE and TIME columns (shown first):
+    - a column with values like '2026-12-01 18:40:05' is split into  date | time
+      (recorded_at -> 'date','time';  last_reading -> 'last_reading_date','last_reading_time')
+    - if the table has no date/time at all (e.g. only COUNT), 'as_of_date','as_of_time' = when the query ran."""
+    cols, data = list(result["columns"]), [list(r) for r in result["rows"]]
+
+    def every(i, pattern):
+        values = [r[i] for r in data if r[i] is not None]
+        return bool(values) and all(isinstance(v, str) and pattern.match(v) for v in values)
+
+    dt_cols = [i for i in range(len(cols)) if every(i, _DATETIME)]
+    has_date = any(every(i, _DATE) or cols[i].lower() == "date" for i in range(len(cols)))
+    used = {c.lower() for i, c in enumerate(cols) if i not in dt_cols}
+    front_names = []
+    for i in dt_cols:
+        base = "" if cols[i].lower() in _PLAIN_TIME_NAMES else cols[i] + "_"
+        if base == "" and ("date" in used or "time" in used):
+            base = cols[i] + "_"
+        front_names += [base + "date", base + "time"]
+        used.update({base + "date", base + "time"})
+
+    def split(v):
+        if v is None:
+            return [None, None]
+        day, clock = v.replace("T", " ").split(" ", 1)
+        return [day, clock if len(clock) == 8 else clock + ":00"]
+
+    new_rows = []
+    for r in data:
+        front = []
+        for i in dt_cols:
+            front += split(r[i])
+        new_rows.append(front + [v for i, v in enumerate(r) if i not in dt_cols])
+    new_cols = front_names + [c for i, c in enumerate(cols) if i not in dt_cols]
+    if not dt_cols and not has_date:
+        day, clock = now_text().split(" ")
+        new_cols = ["as_of_date", "as_of_time"] + new_cols
+        new_rows = [[day, clock] + r for r in new_rows]
+    return {**result, "columns": new_cols, "rows": new_rows}
+
+
+# ---------------------------------------------------------------- offline chatbot (works without OpenAI)
+OFFLINE_KEYWORDS = [
+    ("areas", ("area", "zone", "vehicle", "road", "tractor", "cattle", "shed", "greenhouse", "every place", "aqi of")),
+    ("bad_air", ("poor", "danger", "bad air", "polluted", "pollution", "worst", "smoke")),
+    ("hottest", ("hottest", "highest temperature", "max temperature", "maximum temperature", "hot")),
+    ("hourly", ("hour", "hourly")),
+    ("today_avg", ("average", "avg", "mean", "today")),
+    ("per_device", ("how many", "count", "device", "total")),
+    ("latest", ("latest", "last", "recent", "live", "current", "now", "raw", "reading", "data", "show")),
+]
+
+
+def offline_match(question):
+    """Pick the closest ready-made query from keywords (used when OpenAI is off or unreachable)."""
+    q = question.lower()
+    for qid, words in OFFLINE_KEYWORDS:
+        if any(w in q for w in words):
+            return qid
+    return None
+
+
 QUICK_QUESTIONS = {
     "latest": ("Show the last 10 readings",
                "SELECT recorded_at, device_id, temperature_c, humidity_pct, co_raw, gas_raw, air_score, status "
                "FROM readings ORDER BY reading_id DESC LIMIT 10"),
     "today_avg": ("Average temperature and humidity today",
-                  "SELECT device_id, ROUND(AVG(temperature_c),1) AS avg_temp_c, ROUND(AVG(humidity_pct),1) AS avg_humidity_pct, "
+                  "SELECT device_id, MIN(recorded_at) AS first_reading, MAX(recorded_at) AS last_reading, "
+                  "ROUND(AVG(temperature_c),1) AS avg_temp_c, ROUND(AVG(humidity_pct),1) AS avg_humidity_pct, "
                   "COUNT(*) AS readings FROM readings WHERE recorded_at >= date('now','localtime') GROUP BY device_id"),
     "hottest": ("Hottest moment in the last 24 hours",
                 "SELECT recorded_at, device_id, temperature_c FROM readings "
@@ -282,14 +362,15 @@ QUICK_QUESTIONS = {
                "ROUND(AVG(temperature_c),1) AS avg_temp_c, ROUND(AVG(humidity_pct),1) AS avg_humidity_pct "
                "FROM readings WHERE recorded_at >= datetime('now','localtime','-12 hours') GROUP BY hour ORDER BY hour"),
     "areas": ("AQI estimate for every area (farm, vehicle area, cattle shed...) - last 24 h",
-              "SELECT d.location AS area, d.area_type, COUNT(r.reading_id) AS readings, "
+              "SELECT d.location AS area, d.area_type, MIN(r.recorded_at) AS first_reading, MAX(r.recorded_at) AS last_reading, "
+              "COUNT(r.reading_id) AS readings, "
               "ROUND(AVG(r.air_score),0) AS avg_aqi_estimate, MAX(r.air_score) AS worst_aqi_estimate, "
               "ROUND(AVG(r.temperature_c),1) AS avg_temp_c, ROUND(AVG(r.humidity_pct),1) AS avg_humidity_pct "
               "FROM devices d JOIN readings r ON r.device_id = d.device_id "
               "WHERE r.recorded_at >= datetime('now','localtime','-1 day') "
               "GROUP BY d.device_id, d.location, d.area_type ORDER BY avg_aqi_estimate DESC"),
     "area_types": ("Compare area types (all time, using the area_air_quality VIEW)",
-                   "SELECT area_type, COUNT(*) AS areas, SUM(readings) AS readings, "
+                   "SELECT area_type, MAX(last_reading) AS last_reading, COUNT(*) AS areas, SUM(readings) AS readings, "
                    "ROUND(AVG(avg_aqi_estimate),0) AS avg_aqi_estimate, MAX(worst_aqi_estimate) AS worst_aqi_estimate "
                    "FROM area_air_quality GROUP BY area_type ORDER BY avg_aqi_estimate DESC"),
     "per_device": ("How many readings does each device have?",

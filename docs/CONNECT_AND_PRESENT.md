@@ -1,0 +1,133 @@
+# Connect everything & present tomorrow (the only checklist you need)
+
+All the code is written. Your job is only to **connect 3 things** and **test**.
+Follow the steps from top to bottom. Total time: about 45 minutes the first time.
+
+---
+
+## 1. How the files connect to each other (the big picture)
+
+```
+ ESP32 (firmware/farm_air_monitor/farm_air_monitor.ino)
+   │  reads DHT11 + MQ-7 + MQ-135/MQ-2 every 3 seconds (raw values)
+   │  CONNECTION 1  ──►  4 lines in the .ino: WIFI_NAME, WIFI_PASSWORD, SERVER_URL, DEVICE_KEY
+   ▼  Wi-Fi  POST http://LAPTOP-IP:8000/api/readings
+ backend/server.py  ── the "post office" on the laptop (port 8000)
+   │  checks DEVICE_KEY (from backend/.env), checks the numbers
+   ▼
+ backend/database.py ──► backend/farm_air.db  (SQLite: devices, readings, ai_query_log, VIEW area_air_quality)
+   ▲        every raw reading is stored with date + time, nothing is thrown away
+   │
+ backend/ai.py ──► OpenAI           CONNECTION 2  ──►  OPENAI_API_KEY in backend/.env
+   │  English question → SQL → runs READ-ONLY → table with Date + Time → short English answer
+   ▲
+   │  /api/dashboard, /api/ask, /api/quick ...
+ frontend/  (React: index.html, src/App.jsx, src/components/*.jsx, src/App.css)
+            CONNECTION 3  ──►  build it once (npm run build) → frontend/dist
+            server.py shows frontend/dist at http://localhost:8000
+```
+
+| File | What it does | Do you edit it? |
+|---|---|---|
+| `firmware/hardware_test/hardware_test.ino` | checks your wiring, prints PASS/FAIL | no, just upload |
+| `firmware/farm_air_monitor/farm_air_monitor.ino` | the real ESP32 program | **yes: 4 lines** (+ area name/type) |
+| `backend/.env` | secret settings (made automatically) | **yes: paste OpenAI key** |
+| `backend/server.py`, `database.py`, `ai.py`, `schema.sql`, `config.py` | backend + database + AI | no |
+| `backend/seed_demo.py`, `fake_esp.py` | demo data / pretend ESP32 | no |
+| `frontend/src/...` | the React dashboard + chatbot | no |
+| `1_SETUP_FIRST_TIME.bat` … `6_REMOVE_DEMO_DATA.bat` | double-click helpers (Windows) | no |
+
+---
+
+## 2. Tonight: set up the laptop (one time, ~15 min)
+
+1. Install **Python 3.10+** (python.org, tick **"Add python.exe to PATH"**), **Node.js LTS** (nodejs.org), **Arduino IDE 2** (arduino.cc).
+2. Unzip the project to a simple folder, e.g. `C:\FarmAir` (no spaces or OneDrive folders if possible).
+3. Double-click **`1_SETUP_FIRST_TIME.bat`**. It installs and builds the React dashboard, creates the database and `backend\.env`, and opens `.env` in Notepad.
+4. **CONNECTION 2:** in Notepad, after `OPENAI_API_KEY=`, paste your key (it starts with `sk-`). Example:
+   ```
+   OPENAI_API_KEY=sk-proj-AbC123...
+   OPENAI_MODEL=gpt-4.1-mini
+   ```
+   Save and close. Note the line `DEVICE_KEY=...`: you need it for the ESP32.
+   🔒 Never put the key in the React files, the ESP32 code, GitHub or a chat.
+5. Double-click **`3_LOAD_DEMO_DATA.bat`**: 4 demo areas (farm, greenhouse, cattle shed, vehicle area).
+6. Double-click **`2_START_PROJECT.bat`**. A black window shows:
+   ```
+   Put in ESP32     : SERVER_URL = "http://192.168.1.50:8000/api/readings"
+                      DEVICE_KEY = "x8Hk2...."
+   OpenAI assistant : ON (gpt-4.1-mini)
+   ```
+   and the browser opens **http://localhost:8000**. If Windows Firewall asks, tick **Private networks → Allow**.
+7. Double-click **`4_FAKE_ESP32_TEST.bat`**. On the dashboard, "Test bench" turns green and new rows appear in **Live raw data** every 3 seconds. ✅ Software works. Close the fake ESP32 window.
+8. *(Optional)* Double-click **`5_RUN_TESTS.bat`**: it must end with `OK`.
+
+---
+
+## 3. Tonight: connect the ESP32 (~20 min)
+
+1. **Fix the sensors** so their pins go **down into the holes** (see `docs/TESTING.md`, "Before Test 1").
+2. Arduino IDE: install the **esp32 by Espressif** board package and **DHT sensor library by Adafruit** (see `docs/GUIDE.md` Part 7.1).
+3. Upload **`firmware/hardware_test/hardware_test.ino`** → Serial Monitor 115200 → wait for `RESULT: 3/3 sensors OK`. Fix any FAIL line it prints.
+4. **CONNECTION 1:** open **`firmware/farm_air_monitor/farm_air_monitor.ino`** and change:
+   ```cpp
+   const char* WIFI_NAME     = "YourWiFiName";       // 2.4 GHz (phone hotspot works)
+   const char* WIFI_PASSWORD = "YourWiFiPassword";
+   const char* SERVER_URL    = "http://192.168.1.50:8000/api/readings";   // copy from the black window
+   const char* DEVICE_KEY    = "x8Hk2....";                              // copy from the black window
+   const char* LOCATION  = "North wheat field";   // your area name
+   const char* AREA_TYPE = "farm";                // farm, greenhouse, cattle_shed, vehicle_area, storage, other
+   ```
+5. Upload it. Serial Monitor shows `-> saved: {"ok":true,"status":"GOOD",...}` every 3 seconds.
+6. Dashboard → **Live raw data** shows your area with today's **date** and **time** in each row. ✅ Hardware + software are connected.
+
+> **Use your phone hotspot for the presentation** (2.4 GHz / "maximise compatibility" ON). Connect the laptop AND the ESP32 to it, start `2_START_PROJECT.bat`, and check the IP in the black window. If the IP changed from last night, update `SERVER_URL` in the `.ino` and upload again.
+
+---
+
+## 4. Test the chatbot (CONNECTION 2 working)
+
+Dashboard → **🤖 AI chatbot** → type and press **Send**:
+
+| Type this | You get a table with |
+|---|---|
+| Show the latest 10 readings | **date, time**, area, temperature, humidity, raw MQ values, AQI estimate, status |
+| Show the AQI of every area today | **first/last reading date + time**, area, area type, avg/worst AQI estimate, temp, humidity |
+| Which vehicle area had the worst air in the last 24 hours? | **date, time**, area, AQI estimate |
+| Hourly average temperature and humidity today | **hour date + time**, averages |
+| Only the cattle shed *(follow-up)* | the chatbot remembers the last question |
+| Delete all readings | **blocked**: the AI can only READ the database |
+
+Every answer shows: an English sentence, the **table** (Date and Time are always the first columns), **Download CSV**, and **SQL query used**.
+If there is no internet, or OpenAI is off, the chatbot still answers with the closest **ready-made query** (marked "offline"), so your demo never shows an empty screen.
+
+---
+
+## 5. Tomorrow: presentation script (5 minutes)
+
+1. **Before people arrive:** phone hotspot on → laptop + ESP32 connected → `2_START_PROJECT.bat` → dashboard open, ESP32 green dot "online".
+2. **Hardware (1 min):** "The ESP32 reads 3 sensors every 3 seconds: DHT11 temperature + humidity, MQ-7 carbon monoxide, MQ-135/MQ-2 smoke and gases. The MQ outputs go through 2 resistors because 5 V would damage the ESP32."
+3. **Real-time raw data (1 min):** Live monitor → the **Live raw data** table grows every 3 s. Breathe on the DHT11 → humidity rises. Incense smoke near the MQ sensor → gas raw value and AQI estimate rise → red LED.
+4. **Database (1 min):** Database tab → tables `devices`, `readings` (every raw reading with date + time), `ai_query_log`, VIEW `area_air_quality`. Mention primary key, foreign key, CHECK constraints, index, view.
+5. **AI chatbot (2 min):** "Show the AQI of every area today" → table + SQL. A follow-up: "only the vehicle area". Then "Delete all readings" → blocked → Database tab → `ai_query_log` shows `blocked`. Explain the 5 safety locks (only SELECT, one statement, read-only database, authorizer, time/row limit).
+6. **Honest limits:** "The AQI here is an estimate from low-cost gas sensors compared with fresh air, not an official AQI (that needs PM2.5 sensors)."
+
+### Backup plans
+| If this fails during the demo | Do this |
+|---|---|
+| ESP32 can't connect | double-click `4_FAKE_ESP32_TEST.bat`: data keeps flowing; show the hardware on the table |
+| No internet / OpenAI error | the chatbot automatically uses ready-made queries ("offline"); the ready-made buttons always work |
+| Dashboard empty | `3_LOAD_DEMO_DATA.bat` |
+| Black window closed | double-click `2_START_PROJECT.bat` again (data is safe in `backend\farm_air.db`) |
+
+---
+
+## 6. Quick fixes
+| Problem | Fix |
+|---|---|
+| `py is not recognized` | reinstall Python with "Add python.exe to PATH" ticked |
+| `npm is not recognized` | install Node.js LTS, then run `1_SETUP_FIRST_TIME.bat` again |
+| ESP32 `cannot reach laptop` | same Wi-Fi? correct IP in SERVER_URL? Firewall: allow Python on Private networks |
+| ESP32 `401` | DEVICE_KEY in the `.ino` ≠ `backend\.env`: copy it again |
+| Chatbot says `OpenAI error 401/429` | wrong key / no billing credit on platform.openai.com |
+| `Port 8000 already in use` | another start window is still open: close it |

@@ -67,15 +67,24 @@ def chat(messages, json_mode=False, timeout=40):
     return data["choices"][0]["message"]["content"] or ""
 
 
-def _make_sql(question, previous_error=None, previous_sql=None):
+def _make_sql(question, previous_error=None, previous_sql=None, history=None):
     system = (
         "You turn a farmer's question into ONE SQLite SELECT query.\n" + SCHEMA_FOR_AI +
         "\nCurrent laptop time: " + database.now_text() +
         "\nRules: only SELECT (or WITH ... SELECT). Never modify data. Add LIMIT 100 unless the result is an aggregate. "
-        "Use readable column aliases. Reply ONLY as JSON: {\"sql\": \"...\", \"explanation\": \"one short sentence\"}. "
+        "Use readable column aliases. "
+        "ALWAYS include time information so the table shows DATE and TIME: for row-by-row results select "
+        "r.recorded_at (alias it recorded_at); for grouped/aggregate results also select "
+        "MIN(r.recorded_at) AS first_reading, MAX(r.recorded_at) AS last_reading. "
+        "When the question names an area, include devices.location AS area. "
+        "The conversation may contain earlier questions and their SQL: use them to understand follow-ups "
+        "like 'what about yesterday?' or 'only the cattle shed'. "
+        "Reply ONLY as JSON: {\"sql\": \"...\", \"explanation\": \"one short sentence\"}. "
         "If the question cannot be answered from these tables, reply {\"sql\": \"\", \"explanation\": \"why\"}."
     )
     user = {"question": question}
+    if history:
+        user["earlier_conversation"] = history
     if previous_error:
         user.update(previous_sql=previous_sql, error=previous_error, task="Fix the SQL.")
     reply = chat([{"role": "system", "content": system}, {"role": "user", "content": json.dumps(user)}], json_mode=True)
@@ -86,27 +95,45 @@ def _make_sql(question, previous_error=None, previous_sql=None):
     return (data.get("sql") or "").strip(), (data.get("explanation") or "").strip()
 
 
-def ask(question):
-    """English question -> SQL -> safe run -> short English answer."""
+def offline_answer(question, reason):
+    """No OpenAI (no key / no internet): answer with the closest ready-made query, so the chatbot still works."""
+    qid = database.offline_match(question)
+    if not qid:
+        return None
+    label, sql = database.QUICK_QUESTIONS[qid]
+    result = database.with_date_time(database.run_safe_select(sql))
+    database.log_ai(question, 1, sql, "ok", "offline ready-made query: " + label)
+    return {"mode": "offline", "attempts": [{"sql": sql, "outcome": "ok", "detail": "Ready-made query: " + label}],
+            "result": result,
+            "answer": f"(Offline mode: {reason}) The closest ready-made query is \"{label}\". Here is the result:"}
+
+
+def ask(question, history=None):
+    """English question -> SQL -> safe run -> table with Date & Time -> short English answer."""
     attempts = []
     previous_error = previous_sql = None
     for attempt in (1, 2):                        # one automatic repair try
         try:
-            sql, explanation = _make_sql(question, previous_error, previous_sql)
+            sql, explanation = _make_sql(question, previous_error, previous_sql, history)
         except AIUnavailable as exc:
             database.log_ai(question, attempt, None, "ai_unavailable", str(exc))
+            fallback = offline_answer(question, str(exc)) if attempt == 1 else None
+            if fallback:
+                return fallback
             attempts.append({"sql": None, "outcome": "ai_unavailable", "detail": str(exc)})
-            return {"attempts": attempts, "result": None, "answer": None, "error": str(exc)}
+            return {"mode": "ai", "attempts": attempts, "result": None, "answer": None, "error": str(exc)}
         if not sql:
             database.log_ai(question, attempt, None, "error", explanation)
             attempts.append({"sql": None, "outcome": "error", "detail": explanation})
-            return {"attempts": attempts, "result": None, "answer": explanation or "I could not answer that from the data."}
+            return {"mode": "ai", "attempts": attempts, "result": None,
+                    "answer": explanation or "I could not answer that from the data."}
         try:
-            result = database.run_safe_select(sql)
+            result = database.with_date_time(database.run_safe_select(sql))
         except database.Blocked as exc:
             database.log_ai(question, attempt, sql, "blocked", str(exc))
             attempts.append({"sql": sql, "outcome": "blocked", "detail": str(exc)})
-            return {"attempts": attempts, "result": None, "answer": "Blocked for safety: the assistant can only READ data."}
+            return {"mode": "ai", "attempts": attempts, "result": None,
+                    "answer": "Blocked for safety: the assistant can only READ data, never change or delete it."}
         except sqlite3.Error as exc:
             database.log_ai(question, attempt, sql, "error", str(exc))
             attempts.append({"sql": sql, "outcome": "error", "detail": str(exc)})
@@ -114,8 +141,8 @@ def ask(question):
             continue
         database.log_ai(question, attempt, sql, "ok", explanation)
         attempts.append({"sql": sql, "outcome": "ok", "detail": explanation})
-        return {"attempts": attempts, "result": result, "answer": _summarise(question, result)}
-    return {"attempts": attempts, "result": None, "answer": "The SQL failed twice. Try asking in a simpler way."}
+        return {"mode": "ai", "attempts": attempts, "result": result, "answer": _summarise(question, result)}
+    return {"mode": "ai", "attempts": attempts, "result": None, "answer": "The SQL failed twice. Try asking in a simpler way."}
 
 
 def _summarise(question, result):

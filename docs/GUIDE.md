@@ -14,7 +14,7 @@ Imagine a tiny **robot farmer** standing in your field.
 | 👃 Nose #1 | smells **carbon monoxide** (a poison gas from engines, generators, fire) | **MQ-7** gas sensor |
 | 👃 Nose #2 | smells **smoke, ammonia (from animal dung), fumes** | **MQ-135** (or **MQ-2**) gas sensor (the silver one) |
 | 🌡️ Skin | feels **how hot** and **how wet** the air is | **DHT11** (blue box, does BOTH temperature and humidity) |
-| 🧠 Brain + 📮 postman | reads the noses and skin, then **sends a letter over Wi-Fi** every 5 seconds | **ESP32** board |
+| 🧠 Brain + 📮 postman | reads the noses and skin, then **sends a letter over Wi-Fi** every 3 seconds | **ESP32** board |
 | 📚 Notebook | the laptop **writes every letter into a notebook** so nothing is forgotten | **SQLite database** (the DBMS part) |
 | 📺 TV screen | shows the numbers as big cards and pictures (graphs) | **React dashboard** (HTML + CSS + React) |
 | 🦉 Wise owl | reads the notebook and answers questions in English, gives farm advice | **OpenAI** (needs an API key) |
@@ -25,7 +25,7 @@ Imagine a tiny **robot farmer** standing in your field.
       \       |        /        wires on the breadboard
        [   ESP32 brain   ]
               |
-              |  Wi-Fi, every 5 s:  {"temperature_c":28.1,"humidity_pct":61,"co_raw":455,"gas_raw":512}
+              |  Wi-Fi, every 3 s:  {"temperature_c":28.1,"humidity_pct":61,"co_raw":455,"gas_raw":512}
               v
    [ Laptop: python server.py ] ---- writes ----> [ farm_air.db  (SQLite database) ]
         |               ^                                  |
@@ -230,7 +230,7 @@ cd backend
 ```bash
 py seed_demo.py
 ```
-That adds 24 hours of pretend readings (device `DEMO-ESP32`). Or run `py fake_esp.py`, which acts like a live ESP32 sending every 5 seconds. Remove demo data later with `py seed_demo.py --remove`.
+That adds 24 hours of pretend readings (device `DEMO-ESP32`). Or run `py fake_esp.py`, which acts like a live ESP32 sending every 3 seconds. Remove demo data later with `py seed_demo.py --remove`.
 
 ---
 
@@ -262,7 +262,7 @@ Then open **http://localhost:8000**. The Python server shows the built dashboard
 |---|---|
 | `frontend/index.html` | the **HTML** page, with one empty box `<div id="root">` |
 | `frontend/src/main.jsx` | tells React "draw the App inside that box" |
-| `frontend/src/App.jsx` | the main **React** component: tabs, device picker, refreshes every 5 s |
+| `frontend/src/App.jsx` | the main **React** component: tabs, device picker, refreshes every 3 s |
 | `frontend/src/App.css` | all the **CSS** (colours, cards, light + dark mode, phone layout) |
 | `frontend/src/api.js` | the only file that talks to the backend (`fetch('/api/...')`) |
 | `src/components/LivePage.jsx` | big air score, 4 sensor cards, farm alerts, 4 graphs, calibrate button |
@@ -332,7 +332,7 @@ OPENAI_MODEL=gpt-4.1-mini
 ```
 (If OpenAI says the model is not available for your account, put another model your account lists, e.g. `gpt-4o-mini`.)
 ☐ Save, then start again: `py server.py`. The line now says `OpenAI assistant : ON`.
-☐ In the dashboard → **AI assistant** tab → type *"What was the average humidity in the last hour?"* → **Ask**.
+☐ In the dashboard → **🤖 AI chatbot** tab → type *"What was the average humidity in the last hour?"* → **Send**.
 You see: the **answer in English**, the **table**, and the **SQL** the AI wrote.
 ☐ Press **Get advice** (English / Hindi / Marathi) for farm tips based on the latest readings.
 

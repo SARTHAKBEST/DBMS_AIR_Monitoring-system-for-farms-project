@@ -7,7 +7,7 @@
            MQ-135 or MQ-2 (smoke / gases)   AO   -> 2 resistors -> GPIO 35 (D35)
   Optional: green LED GPIO 25, yellow LED GPIO 26, red LED GPIO 27, buzzer (via transistor) GPIO 13
 
-  What it does, every 5 seconds:
+  What it does, every 3 seconds:
     1. reads the 3 sensors
     2. sends them as JSON over Wi-Fi to the laptop:  POST http://LAPTOP-IP:8000/api/readings
     3. the laptop answers GOOD / MODERATE / POOR / DANGER  -> we switch the LEDs / buzzer
@@ -43,7 +43,7 @@ const char* AREA_TYPE = "farm";
 #define LED_RED     27
 #define BUZZER_PIN  13
 
-const unsigned long SEND_EVERY_MS = 5000;     // 5 seconds
+const unsigned long SEND_EVERY_MS = 3000;     // 3 seconds = real-time raw data
 const unsigned long WARMUP_MS     = 120000;   // MQ heaters need ~2 minutes before numbers make sense
 
 DHT dht(DHT_PIN, DHT_TYPE);

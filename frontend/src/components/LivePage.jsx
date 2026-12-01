@@ -2,6 +2,7 @@ import { useState } from 'react'
 import LineChart from './LineChart.jsx'
 import StatusBadge from './StatusBadge.jsx'
 import { calibrate } from '../api.js'
+import DataTable from './DataTable.jsx'
 
 function Card({ label, value, unit, note }) {
   return (
@@ -48,6 +49,21 @@ function AreasCard({ areas, selected, onPick }) {
   )
 }
 
+// Real-time raw data: every reading the ESP32(s) send is stored in the database; the newest 15 appear here
+function LiveFeed({ feed, total }) {
+  const columns = ['date', 'time', 'area', 'device_id', 'temperature_c', 'humidity_pct', 'co_raw', 'gas_raw', 'aqi_estimate', 'status']
+  return (
+    <section className="card">
+      <div className="chat-top">
+        <h2><span className="pulse" aria-hidden="true" /> Live raw data (real time)</h2>
+        <span className="muted small">{total} readings stored in the database · refreshes every 2 s</span>
+      </div>
+      <DataTable columns={columns} rows={feed.map((r) => columns.map((c) => r[c]))} download="farm-air-live.csv" />
+      <p className="muted small">co_raw = MQ-7 and gas_raw = MQ-135/MQ-2 analog values (0-4095) exactly as the ESP32 measured them.</p>
+    </section>
+  )
+}
+
 export default function LivePage({ data, onChanged, onPickDevice }) {
   const [calMsg, setCalMsg] = useState('')
   const latest = data.latest
@@ -76,6 +92,7 @@ export default function LivePage({ data, onChanged, onPickDevice }) {
 
   return (
     <>
+      <LiveFeed feed={data.live_feed} total={data.total_readings} />
       {data.areas.length > 1 && <AreasCard areas={data.areas} selected={data.device_id} onPick={onPickDevice} />}
       <section className="card hero">
         <div>

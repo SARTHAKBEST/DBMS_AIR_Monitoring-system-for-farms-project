@@ -26,7 +26,7 @@ export default function DataPage() {
         <h2>Database tables (DBMS view)</h2>
         <ul className="schema">
           <li><b>devices</b> (<u>device_id</u>, location, area_type, first_seen, last_seen, co_clean_raw, gas_clean_raw, calibrated_at): one row per ESP32.</li>
-          <li><b>readings</b> (<u>reading_id</u>, device_id → devices, recorded_at, temperature_c, humidity_pct, co_raw, gas_raw, co_level_pct, gas_level_pct, air_score, status): one row every 5 seconds.</li>
+          <li><b>readings</b> (<u>reading_id</u>, device_id → devices, recorded_at, temperature_c, humidity_pct, co_raw, gas_raw, co_level_pct, gas_level_pct, air_score, status): one row every 3 seconds.</li>
           <li><b>area_air_quality</b> (VIEW): one row per area with readings, avg/worst AQI estimate, avg temperature and humidity.</li>
           <li><b>ai_query_log</b> (<u>query_id</u>, asked_at, question, attempt, generated_sql, outcome, detail): every SQL the AI tried, including blocked ones.</li>
         </ul>

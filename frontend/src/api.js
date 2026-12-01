@@ -21,7 +21,7 @@ export const getDashboard = (deviceId) =>
 export const getReadings = (limit = 50) => call(`/api/readings?limit=${limit}`)
 export const getQuickQuestions = () => call('/api/quick')
 export const runQuickQuestion = (id) => call('/api/quick', { id })
-export const askAI = (question) => call('/api/ask', { question })
+export const askAI = (question, history = []) => call('/api/ask', { question, history })
 export const getAdvice = (language) => call('/api/advice', { language })
 export const calibrate = (deviceId) => call('/api/calibrate', { device_id: deviceId })
 export const getAiLog = () => call('/api/ai-log')

@@ -84,10 +84,23 @@ class BackendTest(unittest.TestCase):
             self.assertEqual(status, 200, item)
             self.assertIn("columns", body["result"])
 
-    def test_ai_without_key_explains(self):
-        status, body = self.call("/api/ask", {"question": "What is the average temperature?"})
+    def test_chat_without_key_uses_offline_answer(self):
+        self.call("/api/readings", self.reading(), key="test-key")
+        status, body = self.call("/api/ask", {"question": "Show me the latest readings",
+                                              "history": [{"question": "hello", "sql": ""}]})
+        self.assertEqual((status, body["mode"]), (200, "offline"))
+        self.assertEqual(body["result"]["columns"][:2], ["date", "time"])
+
+    def test_chat_without_key_and_no_match_explains(self):
+        status, body = self.call("/api/ask", {"question": "qwerty zxcv"})
         self.assertEqual(status, 200)
         self.assertIn("OPENAI_API_KEY", body["error"])
+
+    def test_quick_answers_have_date_and_time(self):
+        self.call("/api/readings", self.reading(), key="test-key")
+        for item in self.call("/api/quick")[1]:
+            cols = self.call("/api/quick", {"id": item["id"]})[1]["result"]["columns"]
+            self.assertTrue(any(c.endswith("date") for c in cols) and any(c.endswith("time") for c in cols), (item, cols))
 
     def test_calibrate(self):
         self.call("/api/readings", self.reading(device_id="esp32-cal", co_raw=600, gas_raw=700), key="test-key")
@@ -169,7 +182,7 @@ class FakeOpenAITest(unittest.TestCase):
         ]
         out = self.ai.ask("How many readings are there?")
         self.assertEqual([a["outcome"] for a in out["attempts"]], ["error", "ok"])
-        self.assertEqual(out["result"]["columns"], ["n"])
+        self.assertEqual(out["result"]["columns"], ["as_of_date", "as_of_time", "n"])
         self.assertEqual(out["answer"], "There are some readings.")
 
     def test_ai_cannot_delete(self):
@@ -212,3 +225,20 @@ class AreaTest(unittest.TestCase):
             self.assertEqual(database.rows("SELECT area_type FROM devices")[0]["area_type"], "farm")
         finally:
             config.DB_PATH = saved
+
+
+class DateTimeColumnsTest(unittest.TestCase):
+    def test_split(self):
+        out = database.with_date_time({"columns": ["area", "recorded_at", "last_reading"],
+                                       "rows": [["Shed", "2026-12-01 18:40:05", "2026-12-01 19:00"]], "truncated": False})
+        self.assertEqual(out["columns"], ["date", "time", "last_reading_date", "last_reading_time", "area"])
+        self.assertEqual(out["rows"][0], ["2026-12-01", "18:40:05", "2026-12-01", "19:00:00", "Shed"])
+
+    def test_date_only_column_kept(self):
+        out = database.with_date_time({"columns": ["day", "n"], "rows": [["2026-12-01", 3]], "truncated": False})
+        self.assertEqual(out["columns"], ["day", "n"])
+
+    def test_offline_match(self):
+        self.assertEqual(database.offline_match("AQI of every area please"), "areas")
+        self.assertEqual(database.offline_match("show latest data"), "latest")
+        self.assertIsNone(database.offline_match("qwerty"))

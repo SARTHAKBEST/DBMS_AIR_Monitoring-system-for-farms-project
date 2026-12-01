@@ -1,4 +1,4 @@
-"""Pretend to be the ESP32: sends a reading every 5 seconds, exactly like the real board.
+"""Pretend to be the ESP32: sends a reading every 3 seconds, exactly like the real board.
 Use it to test the backend + dashboard before (or without) the hardware.
 
     python fake_esp.py
@@ -28,7 +28,7 @@ def main():
                 print(resp.status, resp.read().decode())
         except Exception as exc:  # keep trying, just like the real ESP32
             print("Failed:", exc)
-        time.sleep(5)
+        time.sleep(3)
 
 
 if __name__ == "__main__":

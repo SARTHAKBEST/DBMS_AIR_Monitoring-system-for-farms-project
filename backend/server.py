@@ -153,11 +153,16 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/readings":
                 limit = max(1, min(int(query.get("limit", 50)), 500))
                 return self.send_json(200, database.rows(
-                    "SELECT * FROM readings ORDER BY reading_id DESC LIMIT ?", (limit,)))
+                    """SELECT date(recorded_at) AS date, time(recorded_at) AS time, reading_id, device_id,
+                              temperature_c, humidity_pct, co_raw, gas_raw, co_level_pct, gas_level_pct,
+                              air_score AS aqi_estimate, status
+                       FROM readings ORDER BY recorded_at DESC, reading_id DESC LIMIT ?""", (limit,)))
             if path == "/api/quick":
                 return self.send_json(200, [{"id": k, "label": v[0]} for k, v in database.QUICK_QUESTIONS.items()])
             if path == "/api/ai-log":
-                return self.send_json(200, database.rows("SELECT * FROM ai_query_log ORDER BY query_id DESC LIMIT 50"))
+                return self.send_json(200, database.rows(
+                    """SELECT date(asked_at) AS date, time(asked_at) AS time, query_id, question, attempt,
+                              generated_sql, outcome, detail FROM ai_query_log ORDER BY query_id DESC LIMIT 50"""))
             if not path.startswith("/api/"):
                 return self.serve_frontend(path)
 
@@ -167,12 +172,21 @@ class Handler(BaseHTTPRequestHandler):
                 if body.get("id") not in database.QUICK_QUESTIONS:
                     raise ValueError("Unknown quick question")
                 label, sql = database.QUICK_QUESTIONS[body["id"]]
-                return self.send_json(200, {"question": label, "sql": sql, "result": database.run_safe_select(sql)})
+                return self.send_json(200, {"question": label, "sql": sql,
+                                            "result": database.with_date_time(database.run_safe_select(sql))})
             if path == "/api/ask":
                 question = body.get("question")
                 if not isinstance(question, str) or not 3 <= len(question.strip()) <= 500:
                     raise ValueError("Type a question (3-500 characters)")
-                return self.send_json(200, ai.ask(question.strip()))
+                history = body.get("history") or []
+                if not isinstance(history, list) or len(history) > 6:
+                    raise ValueError("history must be a list of at most 6 earlier questions")
+                clean = []
+                for h in history:
+                    if not isinstance(h, dict) or not isinstance(h.get("question"), str):
+                        raise ValueError("Bad history item")
+                    clean.append({"question": h["question"][:500], "sql": str(h.get("sql") or "")[:3000]})
+                return self.send_json(200, ai.ask(question.strip(), clean))
             if path == "/api/advice":
                 language = body.get("language", "English")
                 if language not in LANGUAGES:
