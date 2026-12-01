@@ -11,7 +11,7 @@ The laptop stores them in a **SQLite database** and shows them on a **React dash
 ![Breadboard wiring](docs/wiring.svg)
 
 ## Double-click helpers (Windows)
-`1_SETUP_FIRST_TIME.bat` (install + build + create `.env`) → `2_START_PROJECT.bat` (start + open browser) → `3_LOAD_DEMO_DATA.bat` · `4_FAKE_ESP32_TEST.bat` · `5_RUN_TESTS.bat` · `6_REMOVE_DEMO_DATA.bat`. Mac/Linux: `./setup.sh`, `./start.sh`.
+`1_SETUP_FIRST_TIME.bat` (install + build + create `.env`) → `2_START_PROJECT.bat` (start + open browser) → `3_LOAD_DEMO_DATA.bat` · `4_FAKE_ESP32_TEST.bat` · `5_RUN_TESTS.bat` · `6_REMOVE_DEMO_DATA.bat` · `7_IMPORT_SAMPLE_DATASET.bat` (7-day dataset in `datasets/`, or drag your own CSV onto it). Mac/Linux: `./setup.sh`, `./start.sh`.
 
 ## Features
 * Raw readings every 3 s from the ESP32, every one stored in SQLite with date + time; live raw-data table on the dashboard.
@@ -31,6 +31,8 @@ backend/                                         Python server + SQLite (no pip 
   schema.sql       CREATE TABLE statements (devices, readings, ai_query_log) + VIEW area_air_quality
   seed_demo.py     24 h of pretend data for 4 areas (farm, greenhouse, cattle shed, vehicle area)
   fake_esp.py      pretend ESP32 for testing
+  import_dataset.py  stores a dataset CSV (datasets/farm_air_sample_7days.csv or your own) in the database
+datasets/                                        farm_air_sample_7days.csv (simulated, 4 areas, 4032 rows) + generator
   tests/           python -m unittest discover -s tests -v
 frontend/                                        React (Vite) dashboard: index.html, src/*.jsx, src/App.css
 docs/                                            CONNECT_AND_PRESENT.md + GUIDE.md + TESTING.md + wiring.svg

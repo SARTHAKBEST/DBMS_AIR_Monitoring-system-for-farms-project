@@ -63,7 +63,7 @@ Lines like `ESP_API_KEY=paste_your_previous_ESP_API_KEY_value` are **template te
    ```
    Save and close. Note the line `DEVICE_KEY=...`: you need it for the ESP32.
    🔒 Never put the key in the React files, the ESP32 code, GitHub or a chat.
-5. Double-click **`3_LOAD_DEMO_DATA.bat`**: 4 demo areas (farm, greenhouse, cattle shed, vehicle area).
+5. Double-click **`7_IMPORT_SAMPLE_DATASET.bat`**: stores the **7-day sample dataset** (`datasets\farm_air_sample_7days.csv`, 4 areas, 4,032 readings, simulated) in the database. Its dates are moved so the newest reading is "now", so "today" questions work. *(To import your own CSV, drag it onto this .bat file.)*
 6. Double-click **`2_START_PROJECT.bat`**. A black window shows:
    ```
    Put in ESP32     : SERVER_URL = "http://192.168.1.50:8000/api/readings"
@@ -71,6 +71,7 @@ Lines like `ESP_API_KEY=paste_your_previous_ESP_API_KEY_value` are **template te
    OpenAI assistant : ON (gpt-4.1-mini)
    ```
    and the browser opens **http://localhost:8000**. If Windows Firewall asks, tick **Private networks → Allow**.
+   A few seconds later the window prints **`OpenAI check : OK`**. If it says **`PROBLEM -> OpenAI error 429 … no credits`**, your key is correct but the OpenAI account has **no API credit**: platform.openai.com → Settings → **Billing** → add credit (about $5 is plenty), then restart. Until then the chatbot still answers using offline ready-made queries.
 7. Double-click **`4_FAKE_ESP32_TEST.bat`**. On the dashboard, "Test bench" turns green and new rows appear in **Live raw data** every 3 seconds. ✅ Software works. Close the fake ESP32 window.
 8. *(Optional)* Double-click **`5_RUN_TESTS.bat`**: it must end with `OK`.
 

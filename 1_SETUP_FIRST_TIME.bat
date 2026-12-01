@@ -32,6 +32,7 @@ echo ============================================================
 echo  Setup done!
 echo  Notepad opens backend\.env now: paste your OpenAI key after
 echo  OPENAI_API_KEY=   then SAVE and close Notepad.
+echo  (If the key is already there, just close Notepad.)
 echo ============================================================
 notepad .env
 pause

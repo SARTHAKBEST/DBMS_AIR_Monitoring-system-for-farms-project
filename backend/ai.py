@@ -67,6 +67,17 @@ def chat(messages, json_mode=False, timeout=40):
     return data["choices"][0]["message"]["content"] or ""
 
 
+def check():
+    """Tiny test request at start-up so the black window says if the key really works (costs ~0.00001 $)."""
+    if not config.OPENAI_API_KEY:
+        return "OFF (no key) -> chatbot uses offline ready-made queries"
+    try:
+        chat([{"role": "user", "content": "Reply with the word OK"}], timeout=20)
+        return f"OK - key works, model {config.OPENAI_MODEL} answered"
+    except AIUnavailable as exc:
+        return "PROBLEM -> " + str(exc) + " | Until fixed, the chatbot uses offline ready-made queries."
+
+
 def _make_sql(question, previous_error=None, previous_sql=None, history=None):
     system = (
         "You turn a farmer's question into ONE SQLite SELECT query.\n" + SCHEMA_FOR_AI +

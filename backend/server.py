@@ -16,6 +16,7 @@ import re
 import socket
 import sqlite3
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 from urllib.parse import parse_qs, urlsplit
@@ -173,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                               r.device_id, r.temperature_c, r.humidity_pct, r.co_raw, r.gas_raw, r.co_level_pct,
                               r.gas_level_pct, r.air_score AS aqi_estimate, r.status, r.reading_id
                        FROM readings r JOIN devices d ON d.device_id = r.device_id
-                       WHERE ? = '' OR r.device_id NOT LIKE 'DEMO-%'
+                       WHERE ? = '' OR (r.device_id NOT LIKE 'DEMO-%' AND r.device_id NOT LIKE 'SAMPLE-%')
                        ORDER BY r.recorded_at, r.reading_id""", ("" if query.get("demo", "1") == "1" else "real",))
                 buf = io.StringIO()
                 writer = csv.writer(buf)
@@ -279,6 +280,9 @@ def main():
         print("   WARNING          : " + warning)
     print("   Stop with Ctrl+C")
     print("=" * 66, flush=True)
+    if config.OPENAI_API_KEY:
+        print("   Checking the OpenAI key ...", flush=True)
+        threading.Thread(target=lambda: print("   OpenAI check     : " + ai.check(), flush=True), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

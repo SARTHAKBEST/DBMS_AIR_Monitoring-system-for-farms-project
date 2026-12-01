@@ -305,3 +305,30 @@ class WebFilesAndExportTest(BackendTest):
         self.assertIn("esp32-csv", text)
         area = [a for a in self.call("/api/dashboard")[1]["areas"] if a["device_id"] == "esp32-csv"][0]
         self.assertEqual(area["last_ip"], "127.0.0.1")
+
+
+class DatasetImportTest(unittest.TestCase):
+    def test_sample_dataset_imports_into_database(self):
+        import import_dataset
+        database.init_db()
+        readings, bad = import_dataset.load_csv(import_dataset.DEFAULT_FILE)
+        self.assertEqual((len(readings), bad), (4032, 0))
+        import_dataset.remove_samples()
+        self.assertEqual(import_dataset.import_rows(readings), 4032)
+        n = database.rows("SELECT COUNT(*) AS n FROM readings WHERE device_id LIKE 'SAMPLE-%'")[0]["n"]
+        self.assertEqual(n, 4032)
+        # shifted so the newest row is "now": the "last 24 h" area question finds all 4 sample areas
+        out = database.run_safe_select(database.QUICK_QUESTIONS["areas"][1])
+        self.assertEqual(sum(1 for r in out["rows"] if "(sample)" in r[0]), 4)
+        import_dataset.remove_samples()
+        self.assertEqual(database.rows("SELECT COUNT(*) AS n FROM readings WHERE device_id LIKE 'SAMPLE-%'")[0]["n"], 0)
+
+    def test_bad_rows_are_skipped(self):
+        import import_dataset
+        f = Path(TMP) / "bad.csv"
+        f.write_text("date,time,area,area_type,device_id,temperature_c,humidity_pct,co_raw,gas_raw\n"
+                     "2026-12-01,10:00:00,Field,farm,esp32-x,25,60,500,600\n"
+                     "2026-12-01,10:00:03,Field,farm,esp32-x,25,140,500,600\n", encoding="utf-8")
+        readings, bad = import_dataset.load_csv(f, keep_dates=True)
+        self.assertEqual((len(readings), bad), (1, 1))
+        self.assertEqual(readings[0]["recorded_at"], "2026-12-01 10:00:00")

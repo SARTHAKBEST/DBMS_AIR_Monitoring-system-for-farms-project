@@ -6,14 +6,18 @@ Needs: Python 3.10+ (tick "Add python.exe to PATH"), Node.js LTS, Arduino IDE 2.
 1. Double-click  1_SETUP_FIRST_TIME.bat   (only once)
    -> Notepad opens backend\.env
    -> after  OPENAI_API_KEY=  paste your OpenAI key (starts with sk-), Save, close.
-      Example:  OPENAI_API_KEY=sk-proj-AbC123...
+      (In the PRIVATE zip the key is already filled in: just close Notepad.)
       (ESP_API_KEY / SENSOR_API_KEY from the old project are NOT needed.)
 
 2. Double-click  2_START_PROJECT.bat      (every time; keep the black window open)
    -> browser opens http://localhost:8000
    -> the black window shows SERVER_URL and DEVICE_KEY for the ESP32
+   -> after a few seconds:  "OpenAI check : OK"  (or "PROBLEM -> 429 no credits":
+      add credit at platform.openai.com -> Settings -> Billing; until then the
+      chatbot answers with offline ready-made queries)
 
-3. Test without hardware:  3_LOAD_DEMO_DATA.bat  and  4_FAKE_ESP32_TEST.bat
+3. Test without hardware:  7_IMPORT_SAMPLE_DATASET.bat  (7-day dataset, 4 areas, 4032 rows)
+                           4_FAKE_ESP32_TEST.bat      (pretend ESP32, a reading every 3 s)
 
 4. ESP32 (Arduino IDE):
    a) upload firmware\hardware_test\hardware_test.ino  -> Serial Monitor 115200 -> "3/3 sensors OK"
@@ -23,6 +27,6 @@ Needs: Python 3.10+ (tick "Add python.exe to PATH"), Node.js LTS, Arduino IDE 2.
       open that link on the phone/laptop to see the live sensor values;
       the dashboard (http://localhost:8000) shows the same data, stored with date + time.
 
-5. Only real data: 6_REMOVE_DEMO_DATA.bat.  Download it: Database tab -> "Download REAL dataset (CSV)".
+5. Only real data: 6_REMOVE_DEMO_DATA.bat (removes demo + sample dataset, keeps ESP32 data).  Download it: Database tab -> "Download REAL dataset (CSV)".
 
 Full guide: docs\CONNECT_AND_PRESENT.md
