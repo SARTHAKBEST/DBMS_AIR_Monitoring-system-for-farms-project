@@ -29,7 +29,9 @@ const char* DEVICE_KEY    = "PASTE_DEVICE_KEY_FROM_backend/.env";     // printed
 // ===============================================================
 
 const char* DEVICE_ID = "esp32-farm-01";   // letters, numbers, - or _
-const char* LOCATION  = "Greenhouse";      // where the box is kept
+const char* LOCATION  = "North wheat field";  // the AREA name shown in the dashboard and used by the AI
+// Area type: "farm", "greenhouse", "cattle_shed", "vehicle_area", "storage" or "other"
+const char* AREA_TYPE = "farm";
 
 // ---- pins (do not use D2, D12, D15, TX0, RX0: they disturb booting / USB) ----
 #define DHT_PIN     32      // D32
@@ -128,6 +130,7 @@ void loop() {
   // 2. PACK them as JSON text
   String json = String("{\"device_id\":\"") + DEVICE_ID + "\"," +
                 "\"location\":\"" + LOCATION + "\"," +
+                "\"area_type\":\"" + AREA_TYPE + "\"," +
                 "\"temperature_c\":" + numberOrNull(temperature) + "," +
                 "\"humidity_pct\":" + numberOrNull(humidity) + "," +
                 "\"co_raw\":" + (warmingUp ? String("null") : String(coRaw)) + "," +

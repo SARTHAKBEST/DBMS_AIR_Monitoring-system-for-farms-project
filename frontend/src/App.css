@@ -113,6 +113,9 @@ details summary { cursor: pointer; margin-top: 10px; color: var(--muted); }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+tbody tr.row-on { background: var(--page); }
+tbody tr { cursor: default; }
+.card table .dot-online, .card table .dot-offline { width: 8px; height: 8px; box-shadow: none; }
 th { color: var(--muted); text-transform: capitalize; font-weight: 600; }
 .schema li { margin-bottom: 6px; }
 .empty pre { display: inline-block; }

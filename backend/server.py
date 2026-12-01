@@ -49,9 +49,13 @@ def validate_reading(p):
     location = p.get("location") or "Farm"
     if not isinstance(location, str) or not location.strip() or len(location) > 60 or not location.isprintable():
         raise ValueError("location: 1-60 normal characters")
+    area_type = p.get("area_type") or "farm"
+    if area_type not in database.AREA_TYPES:
+        raise ValueError("area_type must be one of: " + ", ".join(database.AREA_TYPES))
     return {
         "device_id": device_id,
         "location": location.strip(),
+        "area_type": area_type,
         "temperature_c": _number(p, "temperature_c", -40, 80),
         "humidity_pct": _number(p, "humidity_pct", 0, 100),
         "co_raw": _number(p, "co_raw", 0, 4095, whole=True),

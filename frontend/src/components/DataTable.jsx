@@ -5,7 +5,7 @@ export default function DataTable({ columns, rows }) {
     <div className="table-wrap">
       <table>
         <thead>
-          <tr>{columns.map((c) => <th key={c}>{c.replaceAll('_', ' ')}</th>)}</tr>
+          <tr>{columns.map((c) => <th key={c}>{c.replaceAll('_', ' ').replace(/\baqi\b/i, 'AQI')}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (

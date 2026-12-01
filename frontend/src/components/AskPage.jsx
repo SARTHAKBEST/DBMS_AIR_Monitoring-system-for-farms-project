@@ -50,10 +50,10 @@ export default function AskPage({ aiEnabled, model }) {
         {!aiEnabled && <p className="warn">Add your OpenAI key to <code>backend/.env</code> (OPENAI_API_KEY=sk-...) and restart <code>python server.py</code>.</p>}
         <form onSubmit={ask} className="ask">
           <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500}
-                 placeholder="e.g. What was the highest temperature yesterday afternoon?" />
+                 placeholder="e.g. Show the average AQI of each area today" />
           <button disabled={busy || !aiEnabled || question.trim().length < 3}>{busy ? 'Thinking…' : 'Ask'}</button>
         </form>
-        <p className="muted small">The AI writes a SQL SELECT. The backend checks it, runs it READ-ONLY, then the AI explains the result. Try: “Average humidity per hour today”, “How many times was the air poor this week?”</p>
+        <p className="muted small">The AI writes a SQL SELECT. The backend checks it, runs it READ-ONLY, then the AI explains the result. Try: “Show the AQI of every area”, “Which vehicle area had the worst air today?”, “Average humidity per hour in the cattle shed”</p>
       </section>
 
       {error && <p className="card warn" role="alert">{error}</p>}

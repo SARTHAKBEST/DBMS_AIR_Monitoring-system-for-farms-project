@@ -103,9 +103,11 @@ Looking at your photos, please **remove all wires and start fresh**, because:
 
 🛑 **Rule: the USB cable is UNPLUGGED the whole time you are wiring.**
 
-### Step 1: Put the MQ-7 in
+### Step 1: Put the MQ-7 in (pins DOWN, into the holes!)
 ☐ Look at the 4 pins of the MQ-7 module. Read the tiny white words next to them: usually **VCC, GND, DO, AO**.
-☐ Push the 4 pins into holes **e1, e2, e3, e4** (VCC in e1 … AO in e4). The module stands **upright**, sensor facing the middle gap.
+☐ Your MQ boards have their pins sticking straight out of the **back** of the board. So lay the module **flat**: **sensor facing UP**, **pins pointing DOWN** into holes **e1, e2, e3, e4** (VCC in e1 … AO in e4). Push until the pins are fully inside. The rest of the board hangs over the middle gap.
+☐ ❌ **Wrong:** module upside-down or standing so that the **pins point into the air**. Pins in the air touch nothing, so the ESP32 reads 0. A resistor leg pushed into the module's round **mounting hole** also connects to nothing.
+☐ 🔁 **Easier alternative:** connect the module with **4 female-to-male wires** (female end on the module pin, male end in e1–e4). Then the module can stand wherever you like.
 > If your pin order is different, that's OK: just remember which column has which name and use the names below.
 
 ### Step 2: Give MQ-7 power
@@ -120,7 +122,7 @@ Looking at your photos, please **remove all wires and start fresh**, because:
 > Child version: the sensor shouts up to 5 V. Two equal resistors are like two equal slices of cake, and the ESP32 only eats one slice (2.5 V).
 
 ### Step 4: Put the MQ-135 / MQ-2 in
-☐ Pins into **e12, e13, e14, e15** (VCC, GND, DO, AO). Upright, sensor facing the middle gap.
+☐ Pins **DOWN** into **e12, e13, e14, e15** (VCC, GND, DO, AO). Lying flat, sensor facing up (or use 4 female-to-male wires).
 ☐ **Red** wire: **a12 → top + rail**.
 ☐ **Black** wire: **a13 → top − rail**.
 ☐ **R3 (10 kΩ):** **d15 ↔ d19**.
@@ -128,7 +130,7 @@ Looking at your photos, please **remove all wires and start fresh**, because:
 
 ### Step 5: Put the DHT11 in
 ☐ Read its 3 pin labels: usually **+ (VCC), OUT (DATA or S), − (GND)**.
-☐ Pins into **e24, e25, e26** (+, OUT, − in that order; if your module's order is different, follow the names).
+☐ Pins **DOWN** into **e24, e25, e26** (+, OUT, − in that order; if your module's order is different, follow the names). The DHT11's pins come out of the bottom edge, so it **stands up**: you must be able to read **"DHT11" the right way up**. If the label is upside-down, the pins are in the air: flip it.
 ☐ **Black** wire: **a26 (−) → top − rail**.
 > The DHT11 *module* already has its pull-up resistor on its little black board, so no extra resistor is needed. (A bare 4-pin DHT11 would need a 10 kΩ from DATA to 3.3 V.)
 
@@ -163,6 +165,7 @@ Your round black buzzer needs more current than an ESP32 pin should give, so use
 The firmware beeps only when the status is **DANGER**.
 
 ### Step 8: Check before power (the "two-finger check")
+☐ **Every sensor pin is INSIDE a hole** (no shiny pins pointing at the ceiling).
 ☐ VIN goes to **+**, GND goes to **−**. They are **not** swapped.
 ☐ No AO pin goes **directly** to the ESP32: there is always the resistor pair.
 ☐ DO pins (column 3 and 14) are empty.
@@ -171,6 +174,10 @@ The firmware beeps only when the status is **DANGER**.
 ☐ *(If you have a multimeter)* with USB unplugged, beep test between + rail and − rail: it must **NOT** beep.
 
 Compare with the picture: [`docs/wiring.svg`](wiring.svg).
+
+### Step 9: Run the automatic hardware test
+Upload **`firmware/hardware_test/hardware_test.ino`** first (see Part 7 for how to upload). It needs no Wi-Fi and no laptop server, and prints **PASS / FAIL + the fix** for every sensor and LED.
+Full instructions: **[docs/TESTING.md](TESTING.md)**, Test 1.
 
 ---
 
@@ -288,7 +295,7 @@ const char* DEVICE_KEY    = "PASTE_DEVICE_KEY_FROM_backend/.env";     // copy fr
 > ⚠️ The ESP32 only understands **2.4 GHz** Wi-Fi. If you use a phone hotspot, turn on "2.4 GHz band" / "maximise compatibility".
 > ⚠️ The **laptop and the ESP32 must be on the same Wi-Fi**.
 
-Optional: change `LOCATION` to `"North field"`, `"Cow shed"` etc. Each box needs a different `DEVICE_ID`.
+Optional: change `LOCATION` (area name, e.g. `"North field"`) and `AREA_TYPE` (`"farm"`, `"greenhouse"`, `"cattle_shed"`, `"vehicle_area"`, `"storage"` or `"other"`). Each box needs a different `DEVICE_ID`. If you move your one box to another area, change **all three** and upload again, so the database keeps the areas separate.
 
 ### 7.3 Upload
 ☐ Plug the USB cable into the ESP32 and the laptop (it must be a **data** cable: some cables only charge).
@@ -364,7 +371,7 @@ Now "0 %" means fresh air for *your* sensors. Without calibration, a default of 
 File: `backend/schema.sql`
 
 ```
-devices (device_id PK, location, first_seen, last_seen, co_clean_raw, gas_clean_raw, calibrated_at)
+devices (device_id PK, location, area_type, first_seen, last_seen, co_clean_raw, gas_clean_raw, calibrated_at)
     1
     |
     | has many
@@ -373,6 +380,8 @@ readings (reading_id PK, device_id FK → devices, recorded_at, temperature_c, h
           co_raw, gas_raw, co_level_pct, gas_level_pct, air_score, status)
 
 ai_query_log (query_id PK, asked_at, question, attempt, generated_sql, outcome, detail)
+
+area_air_quality  (VIEW = saved SELECT: one row per area with avg/worst AQI estimate, avg temp, humidity)
 ```
 * **Primary keys** make every row unique; **foreign key** `readings.device_id → devices.device_id` means a reading can't belong to a device that doesn't exist.
 * **CHECK constraints** stop impossible data (humidity 140 %, status "BANANA").

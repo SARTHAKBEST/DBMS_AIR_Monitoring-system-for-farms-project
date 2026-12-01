@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getDashboard } from './api.js'
-import LivePage from './components/LivePage.jsx'
+import LivePage, { AREA_LABELS } from './components/LivePage.jsx'
 import AskPage from './components/AskPage.jsx'
 import DataPage from './components/DataPage.jsx'
 
@@ -44,7 +44,7 @@ export default function App() {
           <div className="device-pick">
             <span className={device?.online ? 'dot-online' : 'dot-offline'} aria-hidden="true" />
             <select value={data.device_id || ''} onChange={(e) => setDeviceId(e.target.value)} aria-label="Device">
-              {data.devices.map((d) => <option key={d.device_id} value={d.device_id}>{d.device_id} · {d.location}</option>)}
+              {data.devices.map((d) => <option key={d.device_id} value={d.device_id}>{d.location} · {AREA_LABELS[d.area_type] || d.area_type}</option>)}
             </select>
             <span className="small">{device?.online ? 'online' : 'offline'}</span>
           </div>
@@ -54,7 +54,7 @@ export default function App() {
       <main>
         {error && <p className="card warn" role="alert">{error}</p>}
         {!data && !error && <p className="muted">Loading…</p>}
-        {data && tab === 'live' && <LivePage data={data} onChanged={refresh} />}
+        {data && tab === 'live' && <LivePage data={data} onChanged={refresh} onPickDevice={setDeviceId} />}
         {data && tab === 'ask' && <AskPage aiEnabled={data.ai_enabled} model={data.model} />}
         {data && tab === 'data' && <DataPage />}
       </main>

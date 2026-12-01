@@ -177,3 +177,38 @@ class FakeOpenAITest(unittest.TestCase):
         out = self.ai.ask("Delete everything")
         self.assertEqual(out["attempts"][0]["outcome"], "blocked")
         self.assertIsNone(out["result"])
+
+
+class AreaTest(unittest.TestCase):
+    def test_area_type_view_and_quick_questions(self):
+        database.init_db()
+        database.save_reading({"device_id": "esp32-road", "location": "Road side", "area_type": "vehicle_area",
+                               "temperature_c": 30.0, "humidity_pct": 50.0, "co_raw": 1500, "gas_raw": 600})
+        out = database.run_safe_select("SELECT area, area_type, avg_aqi_estimate FROM area_air_quality WHERE area_type = 'vehicle_area'")
+        self.assertEqual(out["rows"][0][:2], ["Road side", "vehicle_area"])
+        for key in ("areas", "area_types"):
+            self.assertTrue(database.run_safe_select(database.QUICK_QUESTIONS[key][1])["rows"])
+        areas = database.dashboard()["areas"]
+        self.assertIn("vehicle_area", [a["area_type"] for a in areas])
+
+    def test_bad_area_type_rejected(self):
+        import server
+        with self.assertRaises(ValueError):
+            server.validate_reading({"device_id": "x", "area_type": "moon"})
+
+    def test_old_database_is_upgraded(self):
+        import sqlite3
+        old = Path(TMP) / "old.db"
+        con = sqlite3.connect(old)
+        con.execute("CREATE TABLE devices (device_id TEXT PRIMARY KEY, location TEXT NOT NULL, first_seen TEXT NOT NULL, "
+                    "last_seen TEXT NOT NULL, co_clean_raw INTEGER, gas_clean_raw INTEGER, calibrated_at TEXT)")
+        con.execute("INSERT INTO devices VALUES ('a','Field','2026-01-01 00:00:00','2026-01-01 00:00:00',NULL,NULL,NULL)")
+        con.commit()
+        con.close()
+        import config
+        saved, config.DB_PATH = config.DB_PATH, old
+        try:
+            database.init_db()
+            self.assertEqual(database.rows("SELECT area_type FROM devices")[0]["area_type"], "farm")
+        finally:
+            config.DB_PATH = saved

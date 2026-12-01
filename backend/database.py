@@ -29,9 +29,17 @@ def connect():
         con.close()
 
 
+AREA_TYPES = ("farm", "greenhouse", "cattle_shed", "vehicle_area", "storage", "other")
+
+
 def init_db():
     with connect() as con:
         con.execute("PRAGMA journal_mode = WAL")
+        # Upgrade an older database (made before area_type existed) without losing data
+        cols = [r["name"] for r in con.execute("PRAGMA table_info(devices)")]
+        if cols and "area_type" not in cols:
+            con.execute("ALTER TABLE devices ADD COLUMN area_type TEXT NOT NULL DEFAULT 'farm' "
+                        "CHECK (area_type IN ('farm','greenhouse','cattle_shed','vehicle_area','storage','other'))")
         con.executescript((config.HERE / "schema.sql").read_text(encoding="utf-8"))
 
 
@@ -93,10 +101,11 @@ def save_reading(r):
     stamp = now_text()
     with connect() as con:
         con.execute(
-            """INSERT INTO devices(device_id, location, first_seen, last_seen)
-               VALUES (?, ?, ?, ?)
-               ON CONFLICT(device_id) DO UPDATE SET location = excluded.location, last_seen = excluded.last_seen""",
-            (r["device_id"], r["location"], stamp, stamp),
+            """INSERT INTO devices(device_id, location, area_type, first_seen, last_seen)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(device_id) DO UPDATE SET location = excluded.location, area_type = excluded.area_type,
+                                                    last_seen = excluded.last_seen""",
+            (r["device_id"], r["location"], r.get("area_type", "farm"), stamp, stamp),
         )
         dev = con.execute("SELECT co_clean_raw, gas_clean_raw FROM devices WHERE device_id = ?", (r["device_id"],)).fetchone()
         co_pct = level_pct(r["co_raw"], dev["co_clean_raw"])
@@ -172,7 +181,16 @@ def dashboard(device_id=None):
            FROM readings WHERE device_id = ? AND recorded_at >= ?""",
         (device_id, since),
     )[0]
+    areas = rows(
+        """SELECT d.device_id, d.location AS area, d.area_type, d.last_seen, r.air_score, r.status,
+                  r.temperature_c, r.humidity_pct, r.co_level_pct, r.gas_level_pct
+           FROM devices d
+           LEFT JOIN readings r ON r.reading_id = (SELECT MAX(reading_id) FROM readings WHERE device_id = d.device_id)
+           ORDER BY d.location""")
+    for a in areas:
+        a["online"] = a["last_seen"] >= limit_online
     return {
+        "areas": areas,
         "devices": devices,
         "device_id": device_id,
         "latest": latest,
@@ -186,7 +204,7 @@ def dashboard(device_id=None):
 
 
 # ---------------------------------------------------------------- SAFE read-only SQL for the AI
-ALLOWED_TABLES = {"readings", "devices"}
+ALLOWED_TABLES = {"readings", "devices", "area_air_quality"}
 _RECURSIVE = getattr(sqlite3, "SQLITE_RECURSIVE", 33)
 
 
@@ -263,6 +281,17 @@ QUICK_QUESTIONS = {
                "SELECT substr(recorded_at,1,13) || ':00' AS hour, ROUND(AVG(air_score),0) AS avg_air_score, "
                "ROUND(AVG(temperature_c),1) AS avg_temp_c, ROUND(AVG(humidity_pct),1) AS avg_humidity_pct "
                "FROM readings WHERE recorded_at >= datetime('now','localtime','-12 hours') GROUP BY hour ORDER BY hour"),
+    "areas": ("AQI estimate for every area (farm, vehicle area, cattle shed...) - last 24 h",
+              "SELECT d.location AS area, d.area_type, COUNT(r.reading_id) AS readings, "
+              "ROUND(AVG(r.air_score),0) AS avg_aqi_estimate, MAX(r.air_score) AS worst_aqi_estimate, "
+              "ROUND(AVG(r.temperature_c),1) AS avg_temp_c, ROUND(AVG(r.humidity_pct),1) AS avg_humidity_pct "
+              "FROM devices d JOIN readings r ON r.device_id = d.device_id "
+              "WHERE r.recorded_at >= datetime('now','localtime','-1 day') "
+              "GROUP BY d.device_id, d.location, d.area_type ORDER BY avg_aqi_estimate DESC"),
+    "area_types": ("Compare area types (all time, using the area_air_quality VIEW)",
+                   "SELECT area_type, COUNT(*) AS areas, SUM(readings) AS readings, "
+                   "ROUND(AVG(avg_aqi_estimate),0) AS avg_aqi_estimate, MAX(worst_aqi_estimate) AS worst_aqi_estimate "
+                   "FROM area_air_quality GROUP BY area_type ORDER BY avg_aqi_estimate DESC"),
     "per_device": ("How many readings does each device have?",
                    "SELECT d.device_id, d.location, COUNT(r.reading_id) AS readings, MAX(r.recorded_at) AS last_reading "
                    "FROM devices d LEFT JOIN readings r ON r.device_id = d.device_id GROUP BY d.device_id, d.location"),

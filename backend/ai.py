@@ -10,9 +10,11 @@ import database
 SCHEMA_FOR_AI = """
 SQLite database of a farm air-monitoring system.
 
-TABLE devices(
-  device_id TEXT PRIMARY KEY, location TEXT, first_seen TEXT, last_seen TEXT,
-  co_clean_raw INTEGER, gas_clean_raw INTEGER, calibrated_at TEXT)
+TABLE devices(            -- one row per ESP32 box = one AREA
+  device_id TEXT PRIMARY KEY,
+  location TEXT,            -- the area's name, e.g. 'North wheat field', 'Tractor parking'
+  area_type TEXT,           -- one of 'farm','greenhouse','cattle_shed','vehicle_area','storage','other'
+  first_seen TEXT, last_seen TEXT, co_clean_raw INTEGER, gas_clean_raw INTEGER, calibrated_at TEXT)
 
 TABLE readings(
   reading_id INTEGER PRIMARY KEY, device_id TEXT REFERENCES devices(device_id),
@@ -23,6 +25,12 @@ TABLE readings(
   air_score INTEGER,                              -- 0 clean ... 500 very bad (estimate, not official AQI)
   status TEXT  -- one of 'WARMING_UP','GOOD','MODERATE','POOR','DANGER'
 )
+VIEW area_air_quality(device_id, area, area_type, readings, avg_aqi_estimate, worst_aqi_estimate,
+  avg_temperature_c, avg_humidity_pct, bad_air_readings, last_reading)   -- all-time summary per area
+Vocabulary: "AQI" or "air quality" = readings.air_score (an estimate). "area", "place", "zone", "field" = devices.location.
+"vehicle"/"road"/"parking"/"tractor" area = area_type 'vehicle_area'; "farm"/"field" = 'farm'; "cow"/"cattle"/"animal shed" = 'cattle_shed'.
+Use device_id to JOIN readings with devices. Match area names with LIKE '%word%' (case-insensitive).
+When a result is per area, include the columns area (devices.location) and area_type.
 Time helpers: datetime('now','localtime'), date('now','localtime'), datetime('now','localtime','-1 day').
 """
 

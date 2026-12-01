@@ -13,7 +13,42 @@ function Card({ label, value, unit, note }) {
   )
 }
 
-export default function LivePage({ data, onChanged }) {
+export const AREA_LABELS = {
+  farm: '🌾 Farm', greenhouse: '🏡 Greenhouse', cattle_shed: '🐄 Cattle shed',
+  vehicle_area: '🚜 Vehicle area', storage: '📦 Storage', other: '📍 Other',
+}
+
+// One row per area (= per ESP32 box) with its latest AQI-style estimate
+function AreasCard({ areas, selected, onPick }) {
+  return (
+    <section className="card">
+      <h2>All areas · latest reading</h2>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Area</th><th>Type</th><th>AQI estimate</th><th>Status</th><th>Temp °C</th><th>Humidity %</th><th>Device</th></tr>
+          </thead>
+          <tbody>
+            {areas.map((a) => (
+              <tr key={a.device_id} className={a.device_id === selected ? 'row-on' : ''} onClick={() => onPick(a.device_id)}>
+                <td><span className={a.online ? 'dot-online' : 'dot-offline'} aria-hidden="true" /> {a.area}</td>
+                <td>{AREA_LABELS[a.area_type] || a.area_type}</td>
+                <td><b>{a.air_score ?? '—'}</b></td>
+                <td>{a.status ? <StatusBadge status={a.status} /> : '—'}</td>
+                <td>{a.temperature_c ?? '—'}</td>
+                <td>{a.humidity_pct ?? '—'}</td>
+                <td className="muted">{a.device_id}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">Click a row to see that area below. Green dot = sending data now.</p>
+    </section>
+  )
+}
+
+export default function LivePage({ data, onChanged, onPickDevice }) {
   const [calMsg, setCalMsg] = useState('')
   const latest = data.latest
   const device = data.devices.find((d) => d.device_id === data.device_id)
@@ -41,12 +76,13 @@ export default function LivePage({ data, onChanged }) {
 
   return (
     <>
+      {data.areas.length > 1 && <AreasCard areas={data.areas} selected={data.device_id} onPick={onPickDevice} />}
       <section className="card hero">
         <div>
-          <span className="stat-label">Air right now · {device?.location}</span>
+          <span className="stat-label">Air right now · {device?.location} · {AREA_LABELS[device?.area_type] || ''}</span>
           <div className="hero-row">
             <strong className="hero-number">{latest.air_score ?? '—'}</strong>
-            <span className="muted">air score<br />0 clean · 500 very bad</span>
+            <span className="muted">AQI estimate<br />0 clean · 500 very bad</span>
             <StatusBadge status={latest.status} />
           </div>
           <span className="muted small">Last reading {latest.recorded_at} · estimate from low-cost gas sensors, not an official AQI</span>
