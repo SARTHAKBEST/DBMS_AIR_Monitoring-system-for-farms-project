@@ -1,0 +1,179 @@
+"""Run from the backend folder:  python -m unittest discover -s tests -v"""
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+TMP = tempfile.mkdtemp()
+os.environ["FARM_DB"] = str(Path(TMP) / "test.db")
+os.environ["DEVICE_KEY"] = "test-key"
+os.environ["OPENAI_API_KEY"] = ""
+os.environ["PORT"] = "0"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import database  # noqa: E402
+import server    # noqa: E402
+from http.server import ThreadingHTTPServer  # noqa: E402
+
+
+class BackendTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        database.init_db()
+        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        cls.base = f"http://127.0.0.1:{cls.httpd.server_address[1]}"
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def call(self, path, body=None, key=None):
+        headers = {"Content-Type": "application/json"}
+        if key:
+            headers["X-Device-Key"] = key
+        req = urllib.request.Request(self.base + path, data=None if body is None else json.dumps(body).encode(), headers=headers)
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    def reading(self, **kw):
+        r = {"device_id": "esp32-test", "location": "Greenhouse", "temperature_c": 27.5, "humidity_pct": 60,
+             "co_raw": 450, "gas_raw": 500}
+        r.update(kw)
+        return r
+
+    def test_device_key_required(self):
+        self.assertEqual(self.call("/api/readings", self.reading())[0], 401)
+        self.assertEqual(self.call("/api/readings", self.reading(), key="wrong")[0], 401)
+
+    def test_store_and_dashboard(self):
+        status, body = self.call("/api/readings", self.reading(), key="test-key")
+        self.assertEqual(status, 201)
+        self.assertEqual(body["status"], "GOOD")
+        status, dash = self.call("/api/dashboard?device_id=esp32-test")
+        self.assertEqual(status, 200)
+        self.assertEqual(dash["latest"]["temperature_c"], 27.5)
+        self.assertTrue(dash["devices"][0]["online"])
+
+    def test_dht_failure_and_warmup_are_ok(self):
+        status, body = self.call("/api/readings", self.reading(temperature_c=None, humidity_pct=None, co_raw=None, gas_raw=None), key="test-key")
+        self.assertEqual((status, body["status"]), (201, "WARMING_UP"))
+
+    def test_bad_values_rejected(self):
+        self.assertEqual(self.call("/api/readings", self.reading(humidity_pct=140), key="test-key")[0], 400)
+        self.assertEqual(self.call("/api/readings", self.reading(co_raw=12.5), key="test-key")[0], 400)
+        self.assertEqual(self.call("/api/readings", self.reading(device_id="x'; DROP TABLE readings;--"), key="test-key")[0], 400)
+
+    def test_danger_classification(self):
+        _, body = self.call("/api/readings", self.reading(gas_raw=2900), key="test-key")
+        self.assertEqual(body["status"], "DANGER")
+
+    def test_quick_questions_run(self):
+        self.call("/api/readings", self.reading(), key="test-key")
+        for item in self.call("/api/quick")[1]:
+            status, body = self.call("/api/quick", {"id": item["id"]})
+            self.assertEqual(status, 200, item)
+            self.assertIn("columns", body["result"])
+
+    def test_ai_without_key_explains(self):
+        status, body = self.call("/api/ask", {"question": "What is the average temperature?"})
+        self.assertEqual(status, 200)
+        self.assertIn("OPENAI_API_KEY", body["error"])
+
+    def test_calibrate(self):
+        self.call("/api/readings", self.reading(device_id="esp32-cal", co_raw=600, gas_raw=700), key="test-key")
+        status, body = self.call("/api/calibrate", {"device_id": "esp32-cal"})
+        self.assertEqual((status, body["co_clean_raw"], body["gas_clean_raw"]), (200, 600, 700))
+        _, body = self.call("/api/readings", self.reading(device_id="esp32-cal", co_raw=600, gas_raw=700), key="test-key")
+        self.assertEqual(body["air_score"], 0)
+
+
+class SqlGuardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        database.init_db()
+
+    def test_select_allowed(self):
+        out = database.run_safe_select("SELECT COUNT(*) AS n FROM readings")
+        self.assertEqual(out["columns"], ["n"])
+
+    def test_dangerous_sql_blocked(self):
+        for sql in ["DELETE FROM readings", "DROP TABLE readings", "UPDATE readings SET status='GOOD'",
+                    "PRAGMA table_info(readings)", "SELECT * FROM sqlite_master", "SELECT * FROM ai_query_log",
+                    "SELECT 1; DELETE FROM readings", "ATTACH DATABASE 'x.db' AS x",
+                    "WITH x AS (SELECT 1) DELETE FROM readings",
+                    "SELECT load_extension('evil')"]:
+            with self.assertRaises(database.Blocked, msg=sql):
+                database.run_safe_select(sql)
+
+    def test_endless_query_is_stopped(self):
+        import sqlite3
+        with self.assertRaises(sqlite3.OperationalError):
+            database.run_safe_select("WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) SELECT COUNT(*) FROM c", seconds=0.3)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class FakeOpenAITest(unittest.TestCase):
+    """Checks the English -> SQL -> answer flow with a pretend OpenAI server (no real key needed)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from http.server import BaseHTTPRequestHandler
+        replies = cls.replies = []
+
+        class Fake(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                body = json.dumps({"choices": [{"message": {"content": replies.pop(0)}}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        cls.fake = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+        threading.Thread(target=cls.fake.serve_forever, daemon=True).start()
+        import ai
+        import config
+        cls.ai, cls.config = ai, config
+        config.OPENAI_API_KEY = "sk-test"
+        config.OPENAI_BASE_URL = f"http://127.0.0.1:{cls.fake.server_address[1]}"
+        database.init_db()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.config.OPENAI_API_KEY = ""
+        cls.fake.shutdown()
+        cls.fake.server_close()
+
+    def test_ask_with_repair(self):
+        self.replies[:] = [
+            json.dumps({"sql": "SELECT nope FROM readings", "explanation": "first try"}),
+            json.dumps({"sql": "SELECT COUNT(*) AS n FROM readings", "explanation": "count rows"}),
+            "There are some readings.",
+        ]
+        out = self.ai.ask("How many readings are there?")
+        self.assertEqual([a["outcome"] for a in out["attempts"]], ["error", "ok"])
+        self.assertEqual(out["result"]["columns"], ["n"])
+        self.assertEqual(out["answer"], "There are some readings.")
+
+    def test_ai_cannot_delete(self):
+        self.replies[:] = [json.dumps({"sql": "DELETE FROM readings", "explanation": "delete"})]
+        out = self.ai.ask("Delete everything")
+        self.assertEqual(out["attempts"][0]["outcome"], "blocked")
+        self.assertIsNone(out["result"])

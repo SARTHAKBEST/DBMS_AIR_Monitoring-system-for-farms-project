@@ -1,0 +1,27 @@
+// All talking to the Python backend happens here.
+// The OpenAI key is NOT here - it stays safely in backend/.env.
+
+async function call(path, body) {
+  const options = body === undefined
+    ? {}
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+  let response
+  try {
+    response = await fetch(path, options)
+  } catch {
+    throw new Error('Cannot reach the backend. Is "python server.py" running?')
+  }
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`)
+  return data
+}
+
+export const getDashboard = (deviceId) =>
+  call('/api/dashboard' + (deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : ''))
+export const getReadings = (limit = 50) => call(`/api/readings?limit=${limit}`)
+export const getQuickQuestions = () => call('/api/quick')
+export const runQuickQuestion = (id) => call('/api/quick', { id })
+export const askAI = (question) => call('/api/ask', { question })
+export const getAdvice = (language) => call('/api/advice', { language })
+export const calibrate = (deviceId) => call('/api/calibrate', { device_id: deviceId })
+export const getAiLog = () => call('/api/ai-log')

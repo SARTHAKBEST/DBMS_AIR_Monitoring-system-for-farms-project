@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import LineChart from './LineChart.jsx'
+import StatusBadge from './StatusBadge.jsx'
+import { calibrate } from '../api.js'
+
+function Card({ label, value, unit, note }) {
+  return (
+    <div className="card stat">
+      <span className="stat-label">{label}</span>
+      <strong className="stat-value">{value ?? '—'}<small>{value !== null && value !== undefined ? unit : ''}</small></strong>
+      {note && <span className="muted small">{note}</span>}
+    </div>
+  )
+}
+
+export default function LivePage({ data, onChanged }) {
+  const [calMsg, setCalMsg] = useState('')
+  const latest = data.latest
+  const device = data.devices.find((d) => d.device_id === data.device_id)
+
+  if (!latest) {
+    return (
+      <div className="card empty">
+        <h2>No readings yet 🌱</h2>
+        <p>Start the ESP32 (see docs/GUIDE.md), or try pretend data:</p>
+        <pre>cd backend{'\n'}python seed_demo.py      (or)      python fake_esp.py</pre>
+      </div>
+    )
+  }
+
+  const series = (key) => data.history.map((h) => ({ time: h.recorded_at, value: h[key] }))
+
+  async function doCalibrate() {
+    if (!window.confirm('Only do this when the sensors are in FRESH, clean air and warmed up for 15+ minutes. Continue?')) return
+    try {
+      const r = await calibrate(data.device_id)
+      setCalMsg(`Saved fresh-air values: MQ-7 = ${r.co_clean_raw}, gas sensor = ${r.gas_clean_raw} (average of ${r.samples} readings).`)
+      onChanged()
+    } catch (e) { setCalMsg(e.message) }
+  }
+
+  return (
+    <>
+      <section className="card hero">
+        <div>
+          <span className="stat-label">Air right now · {device?.location}</span>
+          <div className="hero-row">
+            <strong className="hero-number">{latest.air_score ?? '—'}</strong>
+            <span className="muted">air score<br />0 clean · 500 very bad</span>
+            <StatusBadge status={latest.status} />
+          </div>
+          <span className="muted small">Last reading {latest.recorded_at} · estimate from low-cost gas sensors, not an official AQI</span>
+        </div>
+      </section>
+
+      <section className="grid4">
+        <Card label="Temperature (DHT11)" value={latest.temperature_c} unit=" °C" note="DHT11 is accurate to about ±2 °C" />
+        <Card label="Humidity (DHT11)" value={latest.humidity_pct} unit=" %" note="about ±5 %" />
+        <Card label="Carbon monoxide (MQ-7)" value={latest.co_level_pct} unit=" %" note={`raw ${latest.co_raw ?? '—'} / 4095 · % above fresh air`} />
+        <Card label="Smoke & gases (MQ-135/MQ-2)" value={latest.gas_level_pct} unit=" %" note={`raw ${latest.gas_raw ?? '—'} / 4095 · % above fresh air`} />
+      </section>
+
+      <section className="card">
+        <h2>Farm alerts</h2>
+        {data.alerts.length === 0
+          ? <p className="ok-line"><StatusBadge status="GOOD" /> Everything looks normal.</p>
+          : <ul className="alerts">{data.alerts.map((a, i) => <li key={i}><StatusBadge status={a.level} /> {a.text}</li>)}</ul>}
+        <p className="muted small">Simple rules written in backend/database.py (farm_alerts). Use the AI tab for detailed advice.</p>
+      </section>
+
+      <section className="charts">
+        <LineChart title="Temperature" unit="°C" points={series('temperature_c')} />
+        <LineChart title="Humidity" unit="%" points={series('humidity_pct')} />
+        <LineChart title="MQ-7 carbon monoxide" unit="raw 0-4095" points={series('co_raw')} digits={0} />
+        <LineChart title="MQ-135/MQ-2 smoke & gases" unit="raw 0-4095" points={series('gas_raw')} digits={0} />
+      </section>
+
+      <section className="card">
+        <h2>Last 24 hours</h2>
+        <div className="grid4">
+          <Card label="Readings saved" value={data.stats_24h.readings} unit="" />
+          <Card label="Min / max temperature" value={data.stats_24h.min_temp !== null ? `${data.stats_24h.min_temp} / ${data.stats_24h.max_temp}` : null} unit=" °C" />
+          <Card label="Average humidity" value={data.stats_24h.avg_humidity} unit=" %" />
+          <Card label="Poor or danger readings" value={data.stats_24h.bad_air_readings} unit="" />
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Calibrate gas sensors</h2>
+        <p>Gas sensors only tell us <i>how much worse than fresh air</i> it is. Put the box in clean outdoor air, wait 15 minutes, then press the button.
+          Current fresh-air values: MQ-7 = <b>{device?.co_clean_raw ?? '400 (default)'}</b>, gas sensor = <b>{device?.gas_clean_raw ?? '400 (default)'}</b>
+          {device?.calibrated_at && <> · calibrated {device.calibrated_at}</>}</p>
+        <button onClick={doCalibrate}>Calibrate “{data.device_id}” now</button>
+        {calMsg && <p role="status">{calMsg}</p>}
+      </section>
+    </>
+  )
+}

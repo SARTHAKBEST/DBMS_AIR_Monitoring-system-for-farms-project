@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react'
+import DataTable from './DataTable.jsx'
+import { getAiLog, getReadings } from '../api.js'
+
+const toTable = (list) => {
+  if (!list.length) return { columns: [], rows: [] }
+  const columns = Object.keys(list[0])
+  return { columns, rows: list.map((r) => columns.map((c) => r[c])) }
+}
+
+export default function DataPage() {
+  const [readings, setReadings] = useState([])
+  const [log, setLog] = useState([])
+  const [error, setError] = useState('')
+
+  const load = () => Promise.all([getReadings(50), getAiLog()])
+    .then(([r, l]) => { setReadings(r); setLog(l); setError('') })
+    .catch((e) => setError(e.message))
+  useEffect(() => { load() }, [])
+
+  const r = toTable(readings), l = toTable(log)
+  return (
+    <>
+      {error && <p className="card warn">{error}</p>}
+      <section className="card">
+        <h2>Database tables (DBMS view)</h2>
+        <ul className="schema">
+          <li><b>devices</b> (<u>device_id</u>, location, first_seen, last_seen, co_clean_raw, gas_clean_raw, calibrated_at): one row per ESP32.</li>
+          <li><b>readings</b> (<u>reading_id</u>, device_id → devices, recorded_at, temperature_c, humidity_pct, co_raw, gas_raw, co_level_pct, gas_level_pct, air_score, status): one row every 5 seconds.</li>
+          <li><b>ai_query_log</b> (<u>query_id</u>, asked_at, question, attempt, generated_sql, outcome, detail): every SQL the AI tried, including blocked ones.</li>
+        </ul>
+        <button onClick={load}>Refresh tables</button>
+      </section>
+      <section className="card">
+        <h2>readings · newest 50 rows</h2>
+        <DataTable columns={r.columns} rows={r.rows} />
+      </section>
+      <section className="card">
+        <h2>ai_query_log · newest 50 rows</h2>
+        <DataTable columns={l.columns} rows={l.rows} />
+      </section>
+    </>
+  )
+}

@@ -1,0 +1,147 @@
+"""Talks to OpenAI. The API key never leaves the laptop's backend (the browser never sees it)."""
+import json
+import sqlite3
+import urllib.error
+import urllib.request
+
+import config
+import database
+
+SCHEMA_FOR_AI = """
+SQLite database of a farm air-monitoring system.
+
+TABLE devices(
+  device_id TEXT PRIMARY KEY, location TEXT, first_seen TEXT, last_seen TEXT,
+  co_clean_raw INTEGER, gas_clean_raw INTEGER, calibrated_at TEXT)
+
+TABLE readings(
+  reading_id INTEGER PRIMARY KEY, device_id TEXT REFERENCES devices(device_id),
+  recorded_at TEXT  -- laptop local time, format 'YYYY-MM-DD HH:MM:SS'
+  temperature_c REAL, humidity_pct REAL,          -- from DHT11 sensor (may be NULL)
+  co_raw INTEGER, gas_raw INTEGER,                -- MQ-7 (carbon monoxide) and MQ-135/MQ-2 (smoke/gases), 0-4095, may be NULL while warming up
+  co_level_pct INTEGER, gas_level_pct INTEGER,    -- 0-100 % above fresh-air baseline
+  air_score INTEGER,                              -- 0 clean ... 500 very bad (estimate, not official AQI)
+  status TEXT  -- one of 'WARMING_UP','GOOD','MODERATE','POOR','DANGER'
+)
+Time helpers: datetime('now','localtime'), date('now','localtime'), datetime('now','localtime','-1 day').
+"""
+
+
+class AIUnavailable(Exception):
+    pass
+
+
+def chat(messages, json_mode=False, timeout=40):
+    if not config.OPENAI_API_KEY:
+        raise AIUnavailable("No OpenAI key. Put OPENAI_API_KEY=sk-... in backend/.env and restart the server.")
+    body = {"model": config.OPENAI_MODEL, "messages": messages}
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
+    req = urllib.request.Request(
+        config.OPENAI_BASE_URL + "/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Authorization": "Bearer " + config.OPENAI_API_KEY, "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.load(resp)
+    except urllib.error.HTTPError as exc:
+        try:
+            msg = json.load(exc).get("error", {}).get("message", "")
+        except Exception:
+            msg = ""
+        hint = {401: "The API key is wrong. Copy it again into backend/.env.",
+                404: f"Model '{config.OPENAI_MODEL}' not found for your account. Change OPENAI_MODEL in backend/.env.",
+                429: "No credit / quota left, or too many requests. Add billing credit at platform.openai.com."}.get(exc.code, "")
+        raise AIUnavailable(f"OpenAI error {exc.code}. {hint} {msg}".strip()) from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise AIUnavailable("Cannot reach OpenAI. Is the laptop connected to the internet?") from exc
+    return data["choices"][0]["message"]["content"] or ""
+
+
+def _make_sql(question, previous_error=None, previous_sql=None):
+    system = (
+        "You turn a farmer's question into ONE SQLite SELECT query.\n" + SCHEMA_FOR_AI +
+        "\nCurrent laptop time: " + database.now_text() +
+        "\nRules: only SELECT (or WITH ... SELECT). Never modify data. Add LIMIT 100 unless the result is an aggregate. "
+        "Use readable column aliases. Reply ONLY as JSON: {\"sql\": \"...\", \"explanation\": \"one short sentence\"}. "
+        "If the question cannot be answered from these tables, reply {\"sql\": \"\", \"explanation\": \"why\"}."
+    )
+    user = {"question": question}
+    if previous_error:
+        user.update(previous_sql=previous_sql, error=previous_error, task="Fix the SQL.")
+    reply = chat([{"role": "system", "content": system}, {"role": "user", "content": json.dumps(user)}], json_mode=True)
+    try:
+        data = json.loads(reply)
+    except json.JSONDecodeError:
+        data = {"sql": reply, "explanation": ""}
+    return (data.get("sql") or "").strip(), (data.get("explanation") or "").strip()
+
+
+def ask(question):
+    """English question -> SQL -> safe run -> short English answer."""
+    attempts = []
+    previous_error = previous_sql = None
+    for attempt in (1, 2):                        # one automatic repair try
+        try:
+            sql, explanation = _make_sql(question, previous_error, previous_sql)
+        except AIUnavailable as exc:
+            database.log_ai(question, attempt, None, "ai_unavailable", str(exc))
+            attempts.append({"sql": None, "outcome": "ai_unavailable", "detail": str(exc)})
+            return {"attempts": attempts, "result": None, "answer": None, "error": str(exc)}
+        if not sql:
+            database.log_ai(question, attempt, None, "error", explanation)
+            attempts.append({"sql": None, "outcome": "error", "detail": explanation})
+            return {"attempts": attempts, "result": None, "answer": explanation or "I could not answer that from the data."}
+        try:
+            result = database.run_safe_select(sql)
+        except database.Blocked as exc:
+            database.log_ai(question, attempt, sql, "blocked", str(exc))
+            attempts.append({"sql": sql, "outcome": "blocked", "detail": str(exc)})
+            return {"attempts": attempts, "result": None, "answer": "Blocked for safety: the assistant can only READ data."}
+        except sqlite3.Error as exc:
+            database.log_ai(question, attempt, sql, "error", str(exc))
+            attempts.append({"sql": sql, "outcome": "error", "detail": str(exc)})
+            previous_error, previous_sql = str(exc), sql
+            continue
+        database.log_ai(question, attempt, sql, "ok", explanation)
+        attempts.append({"sql": sql, "outcome": "ok", "detail": explanation})
+        return {"attempts": attempts, "result": result, "answer": _summarise(question, result)}
+    return {"attempts": attempts, "result": None, "answer": "The SQL failed twice. Try asking in a simpler way."}
+
+
+def _summarise(question, result):
+    if not result["rows"]:
+        return "No matching readings were found."
+    preview = {"columns": result["columns"], "rows": result["rows"][:30]}
+    try:
+        return chat([
+            {"role": "system", "content": "Answer the farmer's question in 1-3 simple sentences using ONLY the query result. "
+                                          "Mention units (°C, %). air_score is an estimate (0 clean - 500 very bad), not an official AQI."},
+            {"role": "user", "content": json.dumps({"question": question, "result": preview}, default=str)},
+        ]).strip()
+    except AIUnavailable:
+        return None
+
+
+def advice(language="English"):
+    """Look at the latest readings and give farm advice."""
+    data = database.dashboard()
+    if not data["latest"]:
+        raise ValueError("No readings yet. Connect the ESP32 (or run seed_demo.py) first.")
+    facts = {
+        "location": next((d["location"] for d in data["devices"] if d["device_id"] == data["device_id"]), ""),
+        "latest_reading": data["latest"],
+        "last_24_hours": data["stats_24h"],
+        "rule_based_alerts": [a["text"] for a in data["alerts"]],
+    }
+    text = chat([
+        {"role": "system", "content": (
+            "You are a friendly agricultural advisor. Using ONLY the sensor facts given, write 3-5 short bullet points: "
+            "what the air/temperature/humidity mean for crops, animals and workers, and what to do now. "
+            "Sensors are low-cost (DHT11, MQ-7 for carbon monoxide, MQ-135/MQ-2 for smoke and gases); gas values are "
+            "relative to fresh air, not exact ppm. Be honest about that. Use very simple words. "
+            f"Write in {language}.")},
+        {"role": "user", "content": json.dumps(facts, default=str)},
+    ])
+    return {"advice": text.strip(), "based_on": facts}
