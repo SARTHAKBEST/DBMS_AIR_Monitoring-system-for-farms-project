@@ -1,5 +1,7 @@
 # Best hardware setup (build it once, it runs reliably)
 
+> Want the simplest version? Only 3 sensors + 4 resistors: see [EASY_SETUP.md](EASY_SETUP.md) and `wiring_easy.png`.
+
 Two pictures:
 1. **Connection map**: *what* connects to *what* (to understand it).
 2. **Breadboard layout**: *which hole* each leg goes into, with build-order numbers ①–⑧ (to build it).
@@ -83,7 +85,7 @@ The numbers match the green badges in Picture 2.
 2. Upload **`firmware/hardware_test/hardware_test.ino`** → Serial Monitor **115200** → press **EN**.
 3. Watch the 3 LEDs light one by one, then wait for **`RESULT: 3/3 sensors OK`**.
 4. Touch the MQ sensors after 2 minutes: **warm** = they get 5 V ✔.
-5. Upload **`firmware/farm_air_monitor/farm_air_monitor.ino`** (fill in Wi-Fi + SERVER_URL; DEVICE_KEY is already filled in the private zip) and follow `docs/CONNECT_AND_PRESENT.md`.
+5. Upload **`firmware/farm_air_monitor/farm_air_monitor.ino`** (no editing) and connect it to Wi-Fi from your phone: [EASY_SETUP.md](EASY_SETUP.md), part D.
 
 **Good numbers to expect** (clean indoor air, after warm-up): MQ raw values roughly **200–900**, steady (jitter < 100 with C1/C2); DHT11 about room temperature, humidity 30–90 %.
 

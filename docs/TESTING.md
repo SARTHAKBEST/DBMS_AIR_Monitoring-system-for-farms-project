@@ -125,40 +125,34 @@ py -m unittest discover -s tests -v
 
 ## Test 3: Real ESP32 → laptop (Wi-Fi)
 
-1. Keep `py server.py` running. It prints:
-   ```
-   Put in ESP32     : SERVER_URL = "http://192.168.1.50:8000/api/readings"
-                      DEVICE_KEY = "x8Hk2...."
-   ```
-2. Open **`firmware/farm_air_monitor/farm_air_monitor.ino`**, edit the 4 lines (Wi-Fi name, password, SERVER_URL, DEVICE_KEY) and the area:
-   ```cpp
-   const char* DEVICE_ID = "esp32-farm-01";
-   const char* LOCATION  = "North wheat field";
-   const char* AREA_TYPE = "farm";   // farm, greenhouse, cattle_shed, vehicle_area, storage, other
-   ```
-3. Upload, open Serial Monitor (115200), press EN.
+1. Keep **`2_START_PROJECT.bat`** running (it must show `ESP32 discovery : ON`). Run **`8_ALLOW_FIREWALL.bat`** once.
+2. Upload **`firmware/farm_air_monitor/farm_air_monitor.ino`** without changing anything.
+3. Phone → Wi-Fi **FarmAir-Setup** (password `farmair123`) → setup page → choose the laptop's Wi-Fi, password, area name + type → **Save and connect** (details: [EASY_SETUP.md](EASY_SETUP.md), part D).
+4. Dashboard → **📶 Connect ESP32** tab: watch the steps turn green. Serial Monitor (115200) shows the details.
 
 **ESP32 Serial Monitor:**
 ```
 Connected! ESP32 address: 192.168.1.73
+Found the laptop: http://192.168.1.50:8000/api/readings
 T=29.0 C  H=61.0 %  MQ7=520  GAS=610
-  -> saved: {"ok":true,"status":"GOOD","air_score":5,"alerts":0}
+  -> saved in the dashboard database: {"ok":true,"status":"GOOD","air_score":5,"alerts":0}
 ```
 **server.py window:**
 ```
-[2026-12-01 18:40:05] esp32-farm-01: T=29.0°C H=61.0% CO=520 GAS=610 -> GOOD
+[2026-12-01 18:40:02] ESP32 at 192.168.1.73 found this laptop (automatic discovery) -> waiting for readings
+[2026-12-01 18:40:05] esp32-a1b2c3: T=29.0°C H=61.0% CO=520 GAS=610 -> GOOD
 ```
 **Dashboard:** a new row "North wheat field · 🌾 Farm" with a green dot. The green LED on the breadboard is on.
 
 | ESP32 says | Fix |
 |---|---|
-| `Wi-Fi failed` | name/password exact? 2.4 GHz? |
-| `cannot reach laptop` | same Wi-Fi? IP correct (`ipconfig` → IPv4)? Windows Firewall → allow Python on **Private** networks, and set the Wi-Fi profile to **Private** |
-| `401: DEVICE_KEY is wrong` | copy DEVICE_KEY from `backend/.env` again |
+| `Wi-Fi failed` → back in setup mode | password exact? 2.4 GHz? enter it again on the FarmAir-Setup page |
+| `Laptop NOT found` / `cannot reach the laptop` | same Wi-Fi? `2_START_PROJECT.bat` running? run `8_ALLOW_FIREWALL.bat`; school/office Wi-Fi may block devices → use a phone hotspot |
+| `401: device key is wrong` | ESP32 page → Change Wi-Fi / settings → Advanced → paste the key from the Connect ESP32 tab |
 
 ✅ **Test 3 passes when your real area appears on the dashboard and updates every 3 s.**
 
-> **Areas, vehicles, farm…** One ESP32 box = one area. To record a second place (e.g. near the tractor parking), change `DEVICE_ID` (e.g. `esp32-road-01`), `LOCATION` (`"Tractor parking"`) and `AREA_TYPE` (`"vehicle_area"`), upload again and put the box there. The database keeps each area's data separately, so you can compare them. Until you have real data from several places, the demo data gives you 4 example areas.
+> **Areas, vehicles, farm…** One ESP32 box = one area. To record a second place (e.g. near the tractor parking), use a second ESP32 (each board has its own automatic device ID) and give it its area name/type on the setup page. The database keeps each area's data separately, so you can compare them. Until you have real data from several places, the demo data gives you 4 example areas.
 
 ---
 

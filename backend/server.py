@@ -26,6 +26,8 @@ import config
 import database
 
 DIST = config.HERE.parent / "frontend" / "dist"   # React build output (npm run build)
+DISCOVERY_PORT = 47800              # the ESP32 shouts "FARMAIR_DISCOVER" here to find this laptop automatically
+DISCOVERED = {}                     # ESP32 address -> time it last searched for the laptop
 LANGUAGES = {"English", "Hindi", "Marathi"}
 DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 # Fixed file types. (Python's mimetypes asks the Windows registry, which on many PCs says .js = text/plain,
@@ -155,6 +157,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {"error": "Dashboard is only available on this laptop (http://localhost:%d)." % config.PORT})
 
         if self.command == "GET":
+            if path == "/api/connect-status":     # for the "Connect ESP32" tab
+                ip = laptop_ip()
+                return self.send_json(200, {
+                    "laptop_ip": ip, "port": config.PORT, "device_key": config.DEVICE_KEY,
+                    "server_url": f"http://{ip}:{config.PORT}/api/readings",
+                    "discovery": [{"ip": k, "at": v} for k, v in sorted(DISCOVERED.items(), key=lambda kv: kv[1], reverse=True)],
+                    "devices": database.rows(
+                        """SELECT device_id, location, area_type, last_seen, last_ip FROM devices
+                           WHERE device_id NOT LIKE 'DEMO-%' AND device_id NOT LIKE 'SAMPLE-%' ORDER BY last_seen DESC"""),
+                    "server_time": database.now_text()})
             if path == "/api/health":
                 return self.send_json(200, {"ok": True, "ai_enabled": bool(config.OPENAI_API_KEY)})
             if path == "/api/dashboard":
@@ -244,6 +256,37 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_file(DIST / "index.html")
 
 
+def discovery_responder(sock):
+    """Answers the ESP32's broadcast "FARMAIR_DISCOVER" with this server's port (never the key).
+    The ESP32 then uses the address the answer came from, so nobody has to type the laptop IP."""
+    while True:
+        try:
+            data, addr = sock.recvfrom(256)
+        except OSError:
+            continue
+        if data.strip().startswith(b"FARMAIR_DISCOVER"):
+            try:
+                sock.sendto(json.dumps({"farmair": 1, "port": config.PORT}).encode(), addr)
+            except OSError:
+                continue
+            first = addr[0] not in DISCOVERED
+            DISCOVERED[addr[0]] = database.now_text()
+            if first:
+                print(f"[{DISCOVERED[addr[0]]}] ESP32 at {addr[0]} found this laptop (automatic discovery) -> waiting for readings",
+                      flush=True)
+
+
+def start_discovery():
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("0.0.0.0", DISCOVERY_PORT))
+    except OSError as exc:
+        return f"OFF (UDP port {DISCOVERY_PORT} busy: {exc}). Type the laptop address in the ESP32 setup page instead."
+    threading.Thread(target=discovery_responder, args=(sock,), daemon=True).start()
+    return f"ON (UDP {DISCOVERY_PORT}): the ESP32 finds this laptop by itself"
+
+
 def laptop_ip():
     """Find this laptop's Wi-Fi address (no data is actually sent)."""
     try:
@@ -267,15 +310,17 @@ def main():
               "Close that window (or change PORT in backend/.env) and start again.")
         sys.exit(1)
     ip = laptop_ip()
+    discovery = start_discovery()
     print("=" * 66)
     print(" Farm Air Monitor backend is running")
     print(f"   Dashboard        : http://localhost:{config.PORT}   (after 'npm run build')")
     print(f"                      or http://localhost:5173 while 'npm run dev' runs")
-    print(f"   Put in ESP32     : SERVER_URL = \"http://{ip}:{config.PORT}/api/readings\"")
-    print(f"                      DEVICE_KEY = \"{config.DEVICE_KEY}\"")
+    print(f"   Laptop address   : http://{ip}:{config.PORT}/api/readings   (the ESP32 finds it automatically)")
+    print(f"   DEVICE_KEY       : {config.DEVICE_KEY}   (already in the PRIVATE zip sketch; else type it in the ESP32 setup page)")
     print(f"   OpenAI assistant : {'ON (' + config.OPENAI_MODEL + ')' if config.OPENAI_API_KEY else 'OFF - add OPENAI_API_KEY to backend/.env'}")
     if config.DASHBOARD_ON_LAN:
         print(f"   Phone dashboard  : http://{ip}:{config.PORT}   (same Wi-Fi)")
+    print(f"   ESP32 discovery  : {discovery}")
     for warning in config.WARNINGS:
         print("   WARNING          : " + warning)
     print("   Stop with Ctrl+C")

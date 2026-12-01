@@ -76,7 +76,7 @@ export default function LivePage({ data, onChanged, onPickDevice }) {
     return (
       <div className="card empty">
         <h2>No readings yet 🌱</h2>
-        <p>Start the ESP32 (see docs/GUIDE.md), or try pretend data:</p>
+        <p>Open the <b>📶 Connect ESP32</b> tab to connect your sensor box, or try pretend data:</p>
         <pre>cd backend{'\n'}python seed_demo.py      (or)      python fake_esp.py</pre>
       </div>
     )

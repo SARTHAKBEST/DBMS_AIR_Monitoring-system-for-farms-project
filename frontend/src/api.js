@@ -25,3 +25,4 @@ export const askAI = (question, history = []) => call('/api/ask', { question, hi
 export const getAdvice = (language) => call('/api/advice', { language })
 export const calibrate = (deviceId) => call('/api/calibrate', { device_id: deviceId })
 export const getAiLog = () => call('/api/ai-log')
+export const getConnectStatus = () => call('/api/connect-status')

@@ -213,12 +213,14 @@ You will see something like:
  Farm Air Monitor backend is running
    Dashboard        : http://localhost:8000   (after 'npm run build')
                       or http://localhost:5173 while 'npm run dev' runs
-   Put in ESP32     : SERVER_URL = "http://192.168.1.50:8000/api/readings"
-                      DEVICE_KEY = "x8Hk2...."
+   Laptop address   : http://192.168.1.50:8000/api/readings   (the ESP32 finds it automatically)
+   DEVICE_KEY       : x8Hk2....
    OpenAI assistant : OFF - add OPENAI_API_KEY to backend/.env
+   ESP32 discovery  : ON (UDP 47800): the ESP32 finds this laptop by itself
 ==================================================================
 ```
-☐ **Write down** the `SERVER_URL` and `DEVICE_KEY` lines. You'll paste them into the ESP32 code.
+☐ Nothing to write down: the ESP32 finds the laptop by itself. (The dashboard's **📶 Connect ESP32** tab shows the address and key if you ever need them.)
+☐ Double-click **`8_ALLOW_FIREWALL.bat`** once and click **Yes** (lets the ESP32 through the Windows Firewall).
 ☐ If Windows asks **"Allow Python to communicate on networks?"** tick **Private networks** and click **Allow**. (Otherwise the ESP32's letters bounce off the laptop's door.)
 ☐ The first run created **`backend/.env`** (your secret settings file) and **`backend/farm_air.db`** (the database).
 
@@ -285,32 +287,28 @@ https://espressif.github.io/arduino-esp32/package_esp32_index.json
 ☐ **Tools → Board → Boards Manager** → search **esp32** → install **"esp32 by Espressif Systems"**.
 ☐ **Tools → Manage Libraries** → search **DHT sensor library** → install the one **by Adafruit** → click **Install all** (it also installs "Adafruit Unified Sensor").
 
-### 7.2 Open and edit the code
-☐ **File → Open** → `firmware/farm_air_monitor/farm_air_monitor.ino`
-☐ Change **only these 4 lines** at the top:
-```cpp
-const char* WIFI_NAME     = "YOUR_WIFI_NAME";      // your Wi-Fi / phone hotspot name
-const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
-const char* SERVER_URL    = "http://192.168.1.50:8000/api/readings";  // copy from server.py window
-const char* DEVICE_KEY    = "PASTE_DEVICE_KEY_FROM_backend/.env";     // copy from server.py window
-```
+### 7.2 Open the code (nothing to edit!)
+☐ **File → Open** → `firmware/farm_air_monitor/farm_air_monitor.ino`. **Don't change anything.** Wi-Fi, area name and area type are set later from your phone; the laptop is found automatically; in the PRIVATE zip the device key is already filled in.
 > ⚠️ The ESP32 only understands **2.4 GHz** Wi-Fi. If you use a phone hotspot, turn on "2.4 GHz band" / "maximise compatibility".
 > ⚠️ The **laptop and the ESP32 must be on the same Wi-Fi**.
 
-Optional: change `LOCATION` (area name, e.g. `"North field"`) and `AREA_TYPE` (`"farm"`, `"greenhouse"`, `"cattle_shed"`, `"vehicle_area"`, `"storage"` or `"other"`). Each box needs a different `DEVICE_ID`. If you move your one box to another area, change **all three** and upload again, so the database keeps the areas separate.
+Each board gets its own device ID automatically (e.g. `esp32-a1b2c3`).
 
 ### 7.3 Upload
 ☐ Plug the USB cable into the ESP32 and the laptop (it must be a **data** cable: some cables only charge).
 ☐ **Tools → Board → esp32 → ESP32 Dev Module**
 ☐ **Tools → Port →** the new COM port (e.g. COM5).
 ☐ Click **Upload (→)**. If it gets stuck at `Connecting....____....`, **press and hold the BOOT button** on the ESP32 until the percentage starts.
+☐ The yellow and red LEDs blink = **setup mode**. On your phone connect to the Wi-Fi **FarmAir-Setup** (password `farmair123`); a page opens (or open http://192.168.4.1). Choose the laptop's Wi-Fi, type the password, area name and type → **Save and connect**. Full picture-guide: [EASY_SETUP.md](EASY_SETUP.md), part D.
 ☐ **Tools → Serial Monitor**, set speed to **115200**. Press the **EN** button once. You should see:
 ```
 === Farm Air Monitor starting ===
 Connecting to Wi-Fi "MyFarmWiFi"....
 Connected! ESP32 address: 192.168.1.73
+Looking for the laptop dashboard (try 1)...
+Found the laptop: http://192.168.1.50:8000/api/readings
 T=28.1 C  H=61.0 %  MQ7=455  GAS=512  (warming up)
-  -> saved: {"ok":true,"status":"WARMING_UP","air_score":null,"alerts":1}
+  -> saved in the dashboard database: {"ok":true,"status":"WARMING_UP","air_score":null,"alerts":1}
 ```
 And in the `server.py` window:
 ```

@@ -10,7 +10,8 @@ Follow the steps from top to bottom. Total time: about 45 minutes the first time
 ```
  ESP32 (firmware/farm_air_monitor/farm_air_monitor.ino)
    │  reads DHT11 + MQ-7 + MQ-135/MQ-2 every 3 seconds (raw values)
-   │  CONNECTION 1  ──►  4 lines in the .ino: WIFI_NAME, WIFI_PASSWORD, SERVER_URL, DEVICE_KEY
+   │  CONNECTION 1  ──►  phone: Wi-Fi "FarmAir-Setup" → choose your Wi-Fi (no code editing)
+   │                     the ESP32 finds the laptop automatically (UDP 47800), DEVICE_KEY is in the PRIVATE zip
    ▼  Wi-Fi  POST http://LAPTOP-IP:8000/api/readings
  backend/server.py  ── the "post office" on the laptop (port 8000)
    │  checks DEVICE_KEY (from backend/.env), checks the numbers
@@ -30,7 +31,7 @@ Follow the steps from top to bottom. Total time: about 45 minutes the first time
 | File | What it does | Do you edit it? |
 |---|---|---|
 | `firmware/hardware_test/hardware_test.ino` | checks your wiring, prints PASS/FAIL | no, just upload |
-| `firmware/farm_air_monitor/farm_air_monitor.ino` | the real ESP32 program | **yes: 4 lines** (+ area name/type) |
+| `firmware/farm_air_monitor/farm_air_monitor.ino` | the real ESP32 program | **no**: Wi-Fi + area are set from your phone |
 | `backend/.env` | secret settings (made automatically) | **yes: paste OpenAI key** |
 | `backend/server.py`, `database.py`, `ai.py`, `schema.sql`, `config.py` | backend + database + AI | no |
 | `backend/seed_demo.py`, `fake_esp.py` | demo data / pretend ESP32 | no |
@@ -82,16 +83,16 @@ Lines like `ESP_API_KEY=paste_your_previous_ESP_API_KEY_value` are **template te
 1. **Build the hardware** with **[BEST_HARDWARE_SETUP.md](BEST_HARDWARE_SETUP.md)** (pictures + 8 steps; sensors on female-to-male wires).
 2. Arduino IDE: install the **esp32 by Espressif** board package and **DHT sensor library by Adafruit** (see `docs/GUIDE.md` Part 7.1).
 3. Upload **`firmware/hardware_test/hardware_test.ino`** → Serial Monitor 115200 → wait for `RESULT: 3/3 sensors OK`. Fix any FAIL line it prints.
-4. **CONNECTION 1:** open **`firmware/farm_air_monitor/farm_air_monitor.ino`** and change:
+4. **CONNECTION 1 (new, easy way):** upload **`firmware/farm_air_monitor/farm_air_monitor.ino`** without editing it, then on your phone join **FarmAir-Setup** (password `farmair123`), choose your Wi-Fi + area, **Save**. The ESP32 finds the laptop by itself; the **📶 Connect ESP32** tab turns green. Full steps: [EASY_SETUP.md](EASY_SETUP.md).
+   *(Old way, only if you prefer typing: fill these optional lines at the top of the sketch.)*
    ```cpp
    const char* WIFI_NAME     = "YourWiFiName";       // 2.4 GHz (phone hotspot works)
    const char* WIFI_PASSWORD = "YourWiFiPassword";
-   const char* SERVER_URL    = "http://192.168.1.50:8000/api/readings";   // copy from the black window
-   const char* DEVICE_KEY    = "x8Hk2....";                              // copy from the black window
-   const char* LOCATION  = "North wheat field";   // your area name
-   const char* AREA_TYPE = "farm";                // farm, greenhouse, cattle_shed, vehicle_area, storage, other
+   const char* SERVER_URL    = "";                     // keep empty = find the laptop automatically
+   const char* DEFAULT_AREA      = "North wheat field";
+   const char* DEFAULT_AREA_TYPE = "farm";             // farm, greenhouse, cattle_shed, vehicle_area, storage, other
    ```
-5. Upload it. Serial Monitor shows `-> saved: {"ok":true,"status":"GOOD",...}` every 3 seconds.
+5. Serial Monitor (115200) shows `Found the laptop: http://…` and then `-> saved in the dashboard database: {"ok":true,"status":"GOOD",...}` every 3 seconds.
 6. The Serial Monitor prints the **ESP32's own local link**:
    ```
    =====================================================================
@@ -156,7 +157,7 @@ If there is no internet, or OpenAI is off, the chatbot still answers with the cl
 |---|---|
 | `py is not recognized` | reinstall Python with "Add python.exe to PATH" ticked |
 | `npm is not recognized` | install Node.js LTS, then run `1_SETUP_FIRST_TIME.bat` again |
-| ESP32 `cannot reach laptop` | same Wi-Fi? correct IP in SERVER_URL? Firewall: allow Python on Private networks |
+| ESP32 `Laptop NOT found` / `cannot reach the laptop` | same Wi-Fi? `2_START_PROJECT.bat` running? run `8_ALLOW_FIREWALL.bat` (click Yes) |
 | ESP32 `401` | DEVICE_KEY in the `.ino` ≠ `backend\.env`: copy it again |
 | Chatbot says `OpenAI error 401/429` | wrong key / no billing credit on platform.openai.com |
 | `Port 8000 already in use` | another start window is still open: close it |

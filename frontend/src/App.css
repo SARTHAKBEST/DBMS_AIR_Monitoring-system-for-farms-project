@@ -131,6 +131,20 @@ details summary { cursor: pointer; margin-top: 10px; color: var(--muted); }
 th.col-time { color: var(--accent); }
 a.linkbtn { text-decoration: none; display: inline-flex; align-items: center; border-radius: 9px; padding: 8px 14px; font-weight: 600; }
 
+/* ---------- connect ESP32 ---------- */
+.connect-hero { display: flex; gap: 16px; align-items: center; }
+.connect-hero h2 { margin: 0 0 4px; }
+.connect-hero.is-on { border-color: var(--good); box-shadow: 0 0 0 2px rgba(10,172,35,.25); }
+.big-icon { font-size: 40px; }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.step { display: flex; gap: 12px; align-items: flex-start; }
+.step-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--page); border: 2px solid var(--border); }
+.step.done .step-n { background: var(--good); color: #fff; border-color: var(--good); }
+.step.waiting .step-n { border-color: var(--warning); }
+.step-body { margin-top: 4px; line-height: 1.6; }
+.sub { margin: 6px 0; padding-left: 20px; }
+.ok-tag { border-color: var(--good); }
+
 /* ---------- tables ---------- */
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }

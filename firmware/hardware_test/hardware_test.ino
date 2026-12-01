@@ -122,7 +122,7 @@ void setup() {
   int n = WiFi.scanNetworks();
   if (n <= 0) Serial.println("  none found");
   for (int i = 0; i < n && i < 10; i++) {
-    Serial.printf("  %2d. %-32s signal %d dBm\n", i + 1, WiFi.SSID(i).c_str(), WiFi.RSSI(i));
+    Serial.printf("  %2d. %-32s signal %d dBm\n", i + 1, WiFi.SSID(i).c_str(), (int)WiFi.RSSI(i));
   }
   Serial.println("  Your Wi-Fi / hotspot name must be in this list, spelled exactly the same.");
   WiFi.scanDelete();

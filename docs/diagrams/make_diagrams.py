@@ -213,7 +213,7 @@ def connection_map():
 # =====================================================================================
 #  2. BREADBOARD (top view, hole by hole)
 # =====================================================================================
-def breadboard():
+def breadboard(easy=False):
     P, X0, TOP = 24, 110, 60
     def cx(c): return X0 + (c - 1) * P
     ROW = {r: TOP + 300 + i * P for i, r in enumerate("abcde")}
@@ -228,9 +228,13 @@ def breadboard():
         names = BOT if row == "bot" else TOPROW
         return ESP_X0 + names.index(name) * 30, (ESP_BOT if row == "bot" else ESP_TOP)
 
-    s = Svg(1200, 1130)
-    s.text(20, 34, "Best breadboard setup · top view, hole by hole", 22, "#103a30", 800)
-    s.text(20, 54, "Sensors hang on female-to-male wires (no pins in the air, DHT11 away from the hot MQ heaters). Numbers = build order.", 13, "#555")
+    s = Svg(1200, 1070 if easy else 1130)
+    if easy:
+        s.text(20, 34, "EASIEST setup · only 3 sensors + 4 resistors (no LEDs, no capacitors)", 22, "#103a30", 800)
+        s.text(20, 54, "Sensors hang on female-to-male wires. Numbers = build order. Everything else is done by the software.", 13, "#555")
+    else:
+        s.text(20, 34, "Best breadboard setup · top view, hole by hole", 22, "#103a30", 800)
+        s.text(20, 54, "Sensors hang on female-to-male wires (no pins in the air, DHT11 away from the hot MQ heaters). Numbers = build order.", 13, "#555")
 
     # ESP32
     s.add(f'<rect x="{ESP_X0 - 25}" y="{TOP + 20}" width="470" height="140" rx="10" fill="#1d1d1d"/>')
@@ -242,7 +246,7 @@ def breadboard():
     for row, names in (("bot", BOT), ("top", TOPROW)):
         for n in names:
             x, y = pin(n, row)
-            used = n in ("D34", "D35", "D32", "D25", "D26", "D27", "VIN", "3V3") or (n == "GND" and row == "bot")
+            used = n in ("D34", "D35", "D32", "VIN", "3V3") + (() if easy else ("D25", "D26", "D27")) or (n == "GND" and row == "bot")
             s.add(f'<circle cx="{x}" cy="{y}" r="5" fill="{"#ffd24a" if used else "#777"}"/>')
             s.text(x, y - 10 if row == "bot" else y + 18, n, 9.5, "#ffd24a" if used else "#aaa", 700 if used else 400, "middle")
 
@@ -295,20 +299,24 @@ def breadboard():
     s.wire([(cx(2), ROW["a"]), (cx(2), RA_MINUS)], COL["black"], 3)
     s.resistor((cx(4), ROW["d"]), (cx(8), ROW["d"]), "R1 10k", 0, 22)
     s.resistor((cx(8), ROW["a"]), (cx(8), RA_MINUS), "R2 10k", -14, 4, "end")
-    s.ceramic((cx(8), ROW["c"]), (cx(7) - 6, RA_MINUS), "C1", -30, 14)
+    if not easy:
+        s.ceramic((cx(8), ROW["c"]), (cx(7) - 6, RA_MINUS), "C1", -30, 14)
     s.wire([(cx(8), ROW["b"]), (cx(8) + 18, ROW["b"] - 20), pin("D34")], COL["yellow"])
     # MQ-135/MQ-2
     s.wire([(cx(12), ROW["a"]), (cx(12) - 12, TOP + 276), (cx(12), RA_PLUS)], COL["red"], 3)
     s.wire([(cx(13), ROW["a"]), (cx(13), RA_MINUS)], COL["black"], 3)
     s.resistor((cx(15), ROW["d"]), (cx(19), ROW["d"]), "R3 10k", 0, 22)
     s.resistor((cx(19), ROW["a"]), (cx(19), RA_MINUS), "R4 10k", -26, 70, "end")
-    s.ceramic((cx(19), ROW["c"]), (cx(20) + 6, RA_MINUS), "C2", 18, 14)
+    if not easy:
+        s.ceramic((cx(19), ROW["c"]), (cx(20) + 6, RA_MINUS), "C2", 18, 14)
     s.wire([(cx(19), ROW["b"]), (cx(19) - 18, ROW["b"] - 20), pin("D35")], COL["blue"])
     # DHT11
     s.wire([(cx(24), ROW["a"]), (cx(24), TOP + 210), (790, TOP + 210), (790, TOP + 12), (pin("3V3", "top")[0], TOP + 12),
             pin("3V3", "top")], COL["orange"])
     s.wire([(cx(25), ROW["b"]), (cx(25) - 14, ROW["b"] - 24), pin("D32")], COL["green"])
     s.wire([(cx(26), ROW["a"]), (cx(26), RA_MINUS)], COL["black"], 3)
+    if easy:
+        return finish_easy(s, cx, ROW, MOD_Y, TOP)
     # big capacitor across the power rails
     s.electrolytic(cx(22), RA_PLUS, RA_MINUS)
     s.add(f'<line x1="{cx(22)}" y1="{RA_MINUS + 14}" x2="{cx(22)}" y2="{ROW["f"] + 58}" stroke="#1a2f6a" stroke-width="1" stroke-dasharray="3 3"/>')
@@ -359,6 +367,34 @@ def breadboard():
     s.save("wiring.svg")
 
 
+def finish_easy(s, cx, ROW, MOD_Y, TOP):
+    for n, (x, y) in enumerate([(cx(29) + 14, TOP + 196), (cx(3), ROW["e"] + 52), (cx(6), ROW["d"] + 40),
+                                (cx(14), ROW["e"] + 52), (cx(25), ROW["e"] + 52), (cx(10), TOP + 214)], start=1):
+        s.badge(x, y, n)
+    lx, ly = 905, TOP + 26
+    s.text(lx, ly, "Wires", 12, "#222", 700)
+    for i, (c, lab) in enumerate((("red", "5V power"), ("black", "GND"), ("orange", "3.3V to DHT11"), ("brown", "MQ AO (before resistors)"),
+                                  ("yellow", "MQ-7 signal → D34"), ("blue", "MQ-135 signal → D35"), ("green", "DHT11 data → D32"))):
+        y = ly + 16 + i * 16
+        s.add(f'<line x1="{lx}" x2="{lx + 22}" y1="{y - 4}" y2="{y - 4}" stroke="{COL[c]}" stroke-width="4"/>')
+        s.text(lx + 28, y, lab, 11)
+    steps = [
+        "① Power: ESP32 VIN → + rail (5 V), ESP32 GND → − rail.",
+        "② MQ-7 on 3 female-to-male wires: VCC→e1, GND→e2, AO→e4 (DO empty). Then a1 → + rail, a2 → − rail.",
+        "③ MQ-7 resistors: R1 10k d4↔d8, R2 10k a8↔− rail. (10k = brown-black-orange)",
+        "④ MQ-135/MQ-2: VCC→e12, GND→e13, AO→e15; a12 → +, a13 → −; R3 d15↔d19, R4 a19↔− rail.",
+        "⑤ DHT11 on 3 wires: + → e24, OUT → e25, − → e26; a26 → − rail. Keep it ≥ 10 cm from the MQ sensors.",
+        "⑥ Signals to the ESP32: b8 → D34, b19 → D35, b25 → D32, a24 → 3V3.",
+        "Then: plug in USB → upload farm_air_monitor.ino → phone: Wi-Fi “FarmAir-Setup” → choose your Wi-Fi → done.",
+    ]
+    y = MOD_Y + 170
+    s.add(f'<rect x="20" y="{y - 24}" width="1160" height="{len(steps) * 21 + 22}" rx="10" fill="#eef5ea"/>')
+    for i, line in enumerate(steps):
+        s.text(34, y + i * 21, line, 13, "#103a30", 700 if i == len(steps) - 1 else 400)
+    s.save("wiring_easy.svg")
+
+
 if __name__ == "__main__":
     connection_map()
     breadboard()
+    breadboard(easy=True)

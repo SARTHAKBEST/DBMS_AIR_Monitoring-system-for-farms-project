@@ -332,3 +332,27 @@ class DatasetImportTest(unittest.TestCase):
         readings, bad = import_dataset.load_csv(f, keep_dates=True)
         self.assertEqual((len(readings), bad), (1, 1))
         self.assertEqual(readings[0]["recorded_at"], "2026-12-01 10:00:00")
+
+
+class DiscoveryTest(BackendTest):
+    """Pretends to be the ESP32: shouts FARMAIR_DISCOVER and checks the laptop answers with its port (never the key)."""
+
+    def test_esp32_finds_the_laptop(self):
+        import socket
+        srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        srv.bind(("127.0.0.1", 0))
+        threading.Thread(target=server.discovery_responder, args=(srv,), daemon=True).start()
+        esp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        esp.settimeout(3)
+        esp.sendto(b"FARMAIR_DISCOVER", srv.getsockname())
+        reply, addr = esp.recvfrom(256)
+        data = json.loads(reply)
+        self.assertEqual(data["farmair"], 1)
+        self.assertEqual(data["port"], server.config.PORT)
+        self.assertNotIn(b"test-key", reply)
+        self.assertIn("127.0.0.1", server.DISCOVERED)
+        status = self.call("/api/connect-status")[1]
+        self.assertIn("127.0.0.1", [d["ip"] for d in status["discovery"]])
+        self.assertTrue(status["server_url"].endswith("/api/readings"))
+        esp.close()
+        srv.close()
