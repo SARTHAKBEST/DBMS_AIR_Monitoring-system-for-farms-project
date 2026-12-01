@@ -11,7 +11,7 @@ No code editing. The ESP32 joins your Wi-Fi from a page on your phone and finds 
 ## A. Laptop (10 minutes, once)
 1. Install **Python 3.10+** (tick **"Add python.exe to PATH"**), **Node.js LTS**, **Arduino IDE 2**.
 2. Unzip the project (e.g. to `C:\FarmAir`).
-3. Double-click **`1_SETUP_FIRST_TIME.bat`** → wait → Notepad opens → (PRIVATE zip: key is already there) close Notepad.
+3. **Extract the ZIP** (right-click → Extract All…), open the folder, then double-click **`1_SETUP_FIRST_TIME.bat`** → wait → Notepad opens → (PRIVATE zip: key is already there) close Notepad.
 4. Double-click **`8_ALLOW_FIREWALL.bat`** → click **Yes**. *(Lets the ESP32 through the Windows Firewall; Windows often marks phone hotspots as "Public" and would block it.)*
 5. Double-click **`2_START_PROJECT.bat`** → the dashboard opens at **http://localhost:8000**. **Keep the black window open.**
    It should show `ESP32 discovery : ON`.
@@ -58,6 +58,23 @@ Your phone can go back to its normal Wi-Fi. The ESP32 remembers everything, even
 - **Database tab:** Download REAL dataset (CSV).
 - **Change Wi-Fi later:** hold the ESP32's **BOOT** button for 3 seconds (or press "Change Wi-Fi / settings" on the ESP32's own page `http://ESP32-IP/`).
 - **For the presentation:** use your **phone hotspot** (turn on *2.4 GHz / maximise compatibility*). Connect the laptop to it, then set the ESP32 to it once (step D). If the laptop's IP changes, the ESP32 finds it again automatically.
+
+## If a .bat file doesn't work
+1. **Extract the ZIP first.** Right-click the ZIP → **Extract All…** → open the extracted `Farm_Air_Monitor` folder. Double-clicking a .bat *inside* the ZIP never works.
+2. **Use a simple folder,** e.g. `C:\FarmAir`, not `Downloads\Farm_Air_Monitor (1)` or OneDrive.
+3. **"Windows protected your PC"** (blue box) → click **More info** → **Run anyway**. (To stop it for all files: before extracting, right-click the ZIP → Properties → tick **Unblock** → OK.)
+4. **Window closes / says Python not found** → reinstall Python from python.org and tick **"Add python.exe to PATH"**; restart the PC.
+5. **Still not working?** Double-click **`0_CHECK_MY_PC.bat`**. It checks Python, Node, files, database, ports, firewall and OpenAI, and opens `check_report.txt`. Send me that report (it contains no keys).
+
+**Without any .bat file** (Command Prompt: press Win+R, type `cmd`, Enter; change `C:\FarmAir\Farm_Air_Monitor` to your folder):
+```bat
+cd /d C:\FarmAir\Farm_Air_Monitor\frontend
+npm install
+npm run build
+cd ..\backend
+py server.py
+```
+(Use `python server.py` if `py` is not found.) Then open http://localhost:8000. Demo data: `py import_dataset.py` in the same `backend` folder.
 
 ## LED meanings
 | LEDs | Meaning |

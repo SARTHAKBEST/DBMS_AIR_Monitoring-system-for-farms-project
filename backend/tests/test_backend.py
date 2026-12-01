@@ -356,3 +356,17 @@ class DiscoveryTest(BackendTest):
         self.assertTrue(status["server_url"].endswith("/api/readings"))
         esp.close()
         srv.close()
+
+
+class CheckSystemTest(unittest.TestCase):
+    def test_pc_check_runs_and_never_prints_keys(self):
+        import io
+        import contextlib
+        import check_system
+        check_system.REPORT = Path(TMP) / "check_report.txt"
+        with contextlib.redirect_stdout(io.StringIO()):
+            check_system.main()
+        text = check_system.REPORT.read_text(encoding="utf-8")
+        self.assertIn("RESULT:", text)
+        self.assertNotIn("test-key", text)
+        self.assertNotIn("sk-", text.replace("starts with sk-", ""))

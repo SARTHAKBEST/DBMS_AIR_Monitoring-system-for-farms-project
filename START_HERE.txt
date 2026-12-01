@@ -3,6 +3,11 @@ FARM AIR MONITOR - START HERE  (Windows)  -- full guide with pictures: docs\EASY
 
 Needs: Python 3.10+ (tick "Add python.exe to PATH"), Node.js LTS, Arduino IDE 2.
 
+FIRST: right-click the ZIP -> Extract All... -> open the extracted folder.
+       (.bat files do NOT work when opened inside the ZIP)
+       Blue "Windows protected your PC" box -> More info -> Run anyway.
+       Something fails? Double-click 0_CHECK_MY_PC.bat and send check_report.txt
+
 LAPTOP (once)
  1. Double-click 1_SETUP_FIRST_TIME.bat   -> Notepad opens -> (PRIVATE zip: key already there) close it
  2. Double-click 8_ALLOW_FIREWALL.bat      -> click "Yes"  (lets the ESP32 reach the laptop)

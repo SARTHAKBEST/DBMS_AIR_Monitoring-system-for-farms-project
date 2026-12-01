@@ -15,7 +15,7 @@ The laptop stores them in a **SQLite database** and shows them on a **React dash
 ![Breadboard wiring](docs/wiring.png)
 
 ## Double-click helpers (Windows)
-`1_SETUP_FIRST_TIME.bat` (install + build + create `.env`) → `2_START_PROJECT.bat` (start + open browser) → `3_LOAD_DEMO_DATA.bat` · `4_FAKE_ESP32_TEST.bat` · `5_RUN_TESTS.bat` · `6_REMOVE_DEMO_DATA.bat` · `7_IMPORT_SAMPLE_DATASET.bat` · `8_ALLOW_FIREWALL.bat` (lets the ESP32 through the Windows Firewall) (7-day dataset in `datasets/`, or drag your own CSV onto it). Mac/Linux: `./setup.sh`, `./start.sh`.
+`0_CHECK_MY_PC.bat` (checks everything, writes `check_report.txt`) · `1_SETUP_FIRST_TIME.bat` (install + build + create `.env`) → `2_START_PROJECT.bat` (start + open browser) → `3_LOAD_DEMO_DATA.bat` · `4_FAKE_ESP32_TEST.bat` · `5_RUN_TESTS.bat` · `6_REMOVE_DEMO_DATA.bat` · `7_IMPORT_SAMPLE_DATASET.bat` · `8_ALLOW_FIREWALL.bat` (lets the ESP32 through the Windows Firewall) (7-day dataset in `datasets/`, or drag your own CSV onto it). Mac/Linux: `./setup.sh`, `./start.sh`.
 
 ## Features
 * Raw readings every 3 s from the ESP32, every one stored in SQLite with date + time; live raw-data table on the dashboard.
