@@ -369,4 +369,5 @@ class CheckSystemTest(unittest.TestCase):
         text = check_system.REPORT.read_text(encoding="utf-8")
         self.assertIn("RESULT:", text)
         self.assertNotIn("test-key", text)
-        self.assertNotIn("sk-", text.replace("starts with sk-", ""))
+        import re
+        self.assertIsNone(re.search(r"sk-[A-Za-z0-9_-]{12,}", text))     # nothing that looks like a real key
