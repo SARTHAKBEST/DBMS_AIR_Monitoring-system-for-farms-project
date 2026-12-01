@@ -1,4 +1,5 @@
 """Talks to OpenAI. The API key never leaves the laptop's backend (the browser never sees it)."""
+import http.client
 import json
 import re
 import sqlite3
@@ -64,9 +65,14 @@ def chat(messages, json_mode=False, timeout=40):
                 404: f"Model '{config.OPENAI_MODEL}' not found for your account. Change OPENAI_MODEL in backend/.env.",
                 429: "No credit / quota left, or too many requests. Add billing credit at platform.openai.com."}.get(exc.code, "")
         raise AIUnavailable(f"OpenAI error {exc.code}. {hint} {msg}".strip()) from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
         raise AIUnavailable("Cannot reach OpenAI. Is the laptop connected to the internet?") from exc
-    return data["choices"][0]["message"]["content"] or ""
+    except ValueError as exc:                     # not JSON
+        raise AIUnavailable("OpenAI sent an unreadable answer. Try again.") from exc
+    try:
+        return data["choices"][0]["message"]["content"] or ""
+    except (KeyError, IndexError, TypeError) as exc:
+        raise AIUnavailable("OpenAI sent an unexpected answer. Try again.") from exc
 
 
 def check():

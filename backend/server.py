@@ -125,13 +125,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def handle_any(self):
         try:
-            self.route()
-        except (ValueError, json.JSONDecodeError) as exc:
-            self.send_json(400, {"error": str(exc)})
-        except ai.AIUnavailable as exc:
-            self.send_json(503, {"error": str(exc)})
-        except sqlite3.Error as exc:
-            self.send_json(500, {"error": "Database problem: " + str(exc)})
+            try:
+                self.route()
+            except (ValueError, json.JSONDecodeError) as exc:
+                self.send_json(400, {"error": str(exc)})
+            except ai.AIUnavailable as exc:
+                self.send_json(503, {"error": str(exc)})
+            except sqlite3.Error as exc:
+                self.send_json(500, {"error": "Database problem: " + str(exc)})
+        except CLIENT_GONE:
+            pass                  # the browser closed the connection (tab switch / reload): nothing to do
+        except Exception as exc:  # noqa: BLE001 - never crash the server; log it and answer the browser
+            log_error(f"{self.command} {self.path}", exc)
+            try:
+                self.send_json(500, {"error": f"Unexpected server error ({type(exc).__name__}): {exc}. "
+                                              "Details saved in backend/error_log.txt"})
+            except CLIENT_GONE:
+                pass
 
     do_GET = do_POST = handle_any
 
@@ -277,6 +287,35 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_file(DIST / "index.html")
 
 
+# Errors that only mean "the browser/ESP32 hung up" (on Windows: WinError 10053 / 10054). Harmless.
+CLIENT_GONE = (ConnectionError, TimeoutError)
+ERROR_LOG = config.HERE / "error_log.txt"
+
+
+def log_error(where, exc):
+    """One short line in the black window + the full details in backend/error_log.txt."""
+    import traceback
+    stamp = database.now_text()
+    print(f"[{stamp}] ERROR in {where}: {type(exc).__name__}: {exc}  (details: backend/error_log.txt)", flush=True)
+    try:
+        with open(ERROR_LOG, "a", encoding="utf-8") as f:
+            f.write(f"===== {stamp}  {where}\n")
+            f.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+    except OSError:
+        pass
+
+
+class QuietServer(ThreadingHTTPServer):
+    """Like ThreadingHTTPServer, but a browser that hangs up early does not print a scary traceback."""
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        exc = sys.exc_info()[1]
+        if isinstance(exc, CLIENT_GONE):
+            return
+        log_error(f"request from {client_address[0]}", exc)
+
+
 def discovery_responder(sock):
     """Answers the ESP32's broadcast "FARMAIR_DISCOVER" with this server's port (never the key).
     The ESP32 then uses the address the answer came from, so nobody has to type the laptop IP."""
@@ -325,7 +364,7 @@ def main():
         pass
     database.init_db()
     try:
-        server = ThreadingHTTPServer(("0.0.0.0", config.PORT), Handler)
+        server = QuietServer(("0.0.0.0", config.PORT), Handler)
     except OSError:
         print(f"Port {config.PORT} is already in use: the project is probably already running in another window. "
               "Close that window (or change PORT in backend/.env) and start again.")

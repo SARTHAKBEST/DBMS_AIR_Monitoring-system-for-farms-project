@@ -546,3 +546,41 @@ class WidgetTest(unittest.TestCase):
             self.assertEqual(database.rows("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'ai_query_log'")[0]["n"], 0)
         finally:
             config.DB_PATH = saved
+
+
+class ServerRobustnessTest(BackendTest):
+    """Browser hang-ups are silent; any other unexpected error -> short message, error_log.txt, JSON 500."""
+
+    def test_client_hangup_is_silent(self):
+        import contextlib
+        import io
+        srv = server.QuietServer(("127.0.0.1", 0), server.Handler)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            for exc in (ConnectionAbortedError(10053, "aborted"), ConnectionResetError(104, "reset"), BrokenPipeError()):
+                try:
+                    raise exc
+                except OSError:
+                    srv.handle_error(None, ("127.0.0.1", 1))
+        srv.server_close()
+        self.assertEqual(out.getvalue(), "")
+
+    def test_unexpected_error_is_logged_and_answered(self):
+        import contextlib
+        import io
+        saved_dash, saved_log = database.dashboard, server.ERROR_LOG
+        server.ERROR_LOG = Path(TMP) / "error_log.txt"
+
+        def broken(*a, **k):
+            raise RuntimeError("simulated bug")
+        database.dashboard = broken
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                status, body = self.call("/api/dashboard")
+        finally:
+            database.dashboard, = (saved_dash,)
+        log_text = server.ERROR_LOG.read_text(encoding="utf-8")
+        server.ERROR_LOG = saved_log
+        self.assertEqual(status, 500)
+        self.assertIn("RuntimeError", body["error"])
+        self.assertIn("simulated bug", log_text)

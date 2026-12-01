@@ -129,6 +129,9 @@ def run(validate, log=print):
             except (serial.SerialException, OSError):
                 _set("waiting", f"{device} was unplugged")
                 log(f"   USB: {device} disconnected")
+            except Exception as exc:  # noqa: BLE001 - keep USB mode alive whatever happens
+                _set("waiting", f"{device}: {type(exc).__name__}: {exc} - retrying")
+                log(f"   USB: unexpected problem on {device}: {type(exc).__name__}: {exc} - retrying in 3 s")
             finally:
                 try:
                     ser.close()

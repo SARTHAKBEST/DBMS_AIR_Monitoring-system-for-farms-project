@@ -181,6 +181,12 @@ def main():
         except Exception as exc:  # noqa: BLE001
             info("OpenAI", f"check failed: {exc}")
 
+    err = ROOT / "backend" / "error_log.txt"
+    if err.exists():
+        say("[9] Last server errors (backend/error_log.txt)")
+        for line in err.read_text(encoding="utf-8", errors="replace").splitlines()[-25:]:
+            say("    " + line)
+
     say("")
     say("=" * 60)
     if problems:
