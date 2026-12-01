@@ -26,6 +26,7 @@ function BotMessage({ m }) {
       <div className="bubble-head">🤖 Database assistant {m.mode === 'offline' && <span className="tag">offline</span>}
         {m.mode === 'quick' && <span className="tag">ready-made query</span>}
         {m.mode === 'ai' && <span className="tag">AI · SQL</span>}
+        {m.mode === 'blocked' && <span className="tag">🛡 blocked</span>}
         <span className="muted small"> · {m.at}</span></div>
       {m.error && <p className="warn">{m.error}</p>}
       {m.text && <p className="answer">{m.text}</p>}

@@ -428,3 +428,18 @@ class UsbBridgeTest(unittest.TestCase):
             usb_bridge.use_port(ser, srv.validate_reading, lambda m: None, handshake_seconds=10)
         except Exception:  # noqa: BLE001 - port closed at the end of the test
             pass
+
+
+class BlockedRequestTest(unittest.TestCase):
+    def test_delete_is_blocked_even_offline(self):
+        import ai
+        database.init_db()
+        for q in ("Delete all readings", "drop the readings table", "remove all data from cattle shed",
+                  "please update the readings"):
+            out = ai.ask(q)
+            self.assertEqual(out["mode"], "blocked", q)
+            self.assertIsNone(out["result"])
+        self.assertEqual(ai.ask("Show the latest 10 readings")["mode"], "offline")
+        row = database.rows("SELECT outcome, generated_sql FROM ai_query_log WHERE question = 'Delete all readings' "
+                            "ORDER BY query_id DESC LIMIT 1")[0]
+        self.assertEqual((row["outcome"], row["generated_sql"]), ("blocked", None))

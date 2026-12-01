@@ -1,5 +1,6 @@
 """Talks to OpenAI. The API key never leaves the laptop's backend (the browser never sees it)."""
 import json
+import re
 import sqlite3
 import urllib.error
 import urllib.request
@@ -119,8 +120,18 @@ def offline_answer(question, reason):
             "answer": f"(Offline mode: {reason}) The closest ready-made query is \"{label}\". Here is the result:"}
 
 
+WRITE_REQUEST = re.compile(
+    r"\b(delete|drop|truncate|insert|alter|erase|wipe)\b"
+    r"|\b(update|remove|change|modify|clear)\b.*\b(readings?|data|tables?|records?|database|devices?|rows?)\b", re.I)
+
+
 def ask(question, history=None):
     """English question -> SQL -> safe run -> table with Date & Time -> short English answer."""
+    if WRITE_REQUEST.search(question):          # refuse change/delete requests before any SQL (works offline too)
+        detail = "Change/delete request refused: the assistant can only READ the database."
+        database.log_ai(question, 1, None, "blocked", detail)
+        return {"mode": "blocked", "attempts": [{"sql": None, "outcome": "blocked", "detail": detail}], "result": None,
+                "answer": "Blocked for safety: the assistant can only READ data, never change or delete it."}
     attempts = []
     previous_error = previous_sql = None
     for attempt in (1, 2):                        # one automatic repair try
