@@ -413,6 +413,7 @@ WHERE r.status IN ('POOR','DANGER') GROUP BY d.location;
 
 | Problem | Fix |
 |---|---|
+| `WiFi.h: No such file or directory` or `WRONG BOARD SELECTED` | the board is set to Arduino UNO: **Tools → Board → esp32 → ESP32 Dev Module** (install *esp32 by Espressif Systems* in Boards Manager first) |
 | No COM port in Arduino IDE | Different USB cable (data cable), install CP210x or CH340 driver, try another USB port |
 | Upload stuck at `Connecting...` | Hold **BOOT** while uploading. Make sure nothing is wired to D2/D12/D15 |
 | `Wi-Fi failed` | Wrong name/password, 5 GHz network, or too far from the router. Names are case-sensitive |

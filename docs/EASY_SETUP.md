@@ -46,7 +46,8 @@ More detail and the optional LEDs/capacitors: [BEST_HARDWARE_SETUP.md](BEST_HARD
    `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
 2. **Tools → Board → Boards Manager** → install **esp32 by Espressif Systems**.
 3. **Tools → Manage Libraries** → install **DHT sensor library** by Adafruit → **Install all**.
-4. Plug in the ESP32 (USB **data** cable). **Tools → Board → ESP32 Dev Module**, **Tools → Port → COMx**.
+4. Plug in the ESP32 (USB **data** cable). **Tools → Board → esp32 → ESP32 Dev Module**, **Tools → Port → COMx**.
+   ⚠ The board box at the top must say **ESP32 Dev Module**, not *Arduino UNO*. Otherwise you get `WiFi.h: No such file or directory` / `WRONG BOARD SELECTED`.
 5. *(Recommended)* open `firmware/hardware_test/hardware_test.ino` → **Upload** → Serial Monitor 115200 → wait for **`3/3 sensors OK`**.
 6. Open **`firmware/farm_air_monitor/farm_air_monitor.ino`** → **Upload** (change nothing). If it hangs at `Connecting....`, hold **BOOT**.
 

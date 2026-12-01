@@ -26,6 +26,11 @@
   Everything else (WiFi, WebServer, DNSServer, Preferences, HTTPClient, ESPmDNS) comes with the ESP32 board package.
 */
 
+// ---- Wrong board selected? This gives a clear message instead of "WiFi.h: No such file or directory" ----
+#if !defined(ESP32)
+#error "WRONG BOARD SELECTED! In Arduino IDE choose: Tools > Board > esp32 > ESP32 Dev Module (install 'esp32 by Espressif Systems' in Boards Manager first). This sketch does NOT work on an Arduino UNO."
+#endif
+
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <HTTPClient.h>

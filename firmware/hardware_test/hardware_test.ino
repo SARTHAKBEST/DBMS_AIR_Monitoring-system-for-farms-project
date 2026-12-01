@@ -16,6 +16,11 @@
     LEDs (optional): green D25, yellow D26, red D27   Buzzer (optional, via transistor): D13
 */
 
+// ---- Wrong board selected? This gives a clear message instead of "WiFi.h: No such file or directory" ----
+#if !defined(ESP32)
+#error "WRONG BOARD SELECTED! In Arduino IDE choose: Tools > Board > esp32 > ESP32 Dev Module (install 'esp32 by Espressif Systems' in Boards Manager first). This sketch does NOT work on an Arduino UNO."
+#endif
+
 #include <WiFi.h>
 #include <DHT.h>
 
