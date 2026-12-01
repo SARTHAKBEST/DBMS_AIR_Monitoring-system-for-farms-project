@@ -7,7 +7,11 @@
            MQ-135 or MQ-2 (smoke / gases)   AO   -> 2 resistors -> GPIO 35 (D35)
   Optional: green LED GPIO 25, yellow LED GPIO 26, red LED GPIO 27, buzzer (via transistor) GPIO 13
 
-  NO CODE EDITING NEEDED FOR WI-FI:
+  EASIEST - USB MODE (laptop only, no Wi-Fi, no phone):
+    Upload this sketch, CLOSE the Arduino Serial Monitor, keep the ESP32 plugged into the laptop and
+    start 2_START_PROJECT.bat. The laptop finds the ESP32 on the USB port and reads it through the cable.
+
+  WI-FI MODE (no code editing needed either):
     1. Upload this sketch.
     2. The ESP32 makes its own Wi-Fi called  "FarmAir-Setup"  (password: farmair123).
        Connect your phone to it -> a setup page opens (or open http://192.168.4.1).
@@ -75,6 +79,8 @@ float lastTemp = NAN, lastHum = NAN;
 int lastCo = 0, lastGas = 0, lastCode = 0, failsInRow = 0;
 String lastStatus = "-";
 unsigned long lastSend = 0, savedCount = 0, failedCount = 0, bootPressedAt = 0;
+bool usbMode = false;          // true = the laptop reads us over the USB cable (no Wi-Fi needed)
+String serialLine;
 
 // ---------------------------------------------------------------- small helpers
 String htmlEscape(const String& s) {
@@ -148,6 +154,36 @@ void saveSetting(const char* name, const String& value) {
 }
 
 bool keyMissing() { return cfgKey.length() < 8 || cfgKey.startsWith("PASTE"); }
+
+// ---------------------------------------------------------------- USB MODE (laptop reads the cable)
+void showStatus(const String& reply);
+
+void handleSerialLine(String line) {
+  line.trim();
+  if (line == "FARMAIR_USB") {                 // sent by the laptop (backend/usb_bridge.py)
+    if (!usbMode) Serial.println("USB mode: the laptop reads the sensors through this cable (Wi-Fi not needed).");
+    usbMode = true;
+    Serial.println("FARMAIR_USB_OK");
+  } else if (line.startsWith("FARMAIR_STATUS ")) {
+    showStatus("\"status\":\"" + line.substring(15) + "\"");
+  }
+}
+
+void checkSerial() {
+  while (Serial.available()) {
+    char c = (char)Serial.read();
+    if (c == '\n' || c == '\r') {
+      if (serialLine.length()) { handleSerialLine(serialLine); serialLine = ""; }
+    } else if (serialLine.length() < 120) {
+      serialLine += c;
+    }
+  }
+}
+
+void waitForUsb(unsigned long ms) {          // give a running laptop bridge a moment to say hello
+  unsigned long start = millis();
+  while (!usbMode && millis() - start < ms) { checkSerial(); delay(10); }
+}
 
 // ---------------------------------------------------------------- SETUP MODE (phone page)
 String networkOptions;     // <option> list from the Wi-Fi scan
@@ -253,9 +289,18 @@ void runSetupPortal(const String& reason) {
   Serial.printf("2) The setup page opens by itself, or open http://%s\n", ip.toString().c_str());
   unsigned long start = millis();
   bool blink = false;
-  while (true) {                                 // stays here until Save (which restarts the board)
+  while (true) {                                 // stays here until Save (restart) or USB mode
     dns.processNextRequest();
     portal.handleClient();
+    checkSerial();
+    if (usbMode) {                               // laptop found us on USB: no Wi-Fi needed
+      dns.stop();
+      portal.stop();
+      WiFi.softAPdisconnect(true);
+      WiFi.mode(WIFI_OFF);
+      leds(false, false, false);
+      return;
+    }
     if ((millis() / 400) % 2 != blink) { blink = !blink; leds(false, blink, !blink); }   // yellow/red = setup mode
     if (cfgSsid.length() && millis() - start > 300000) {   // 5 min without Save: try the old Wi-Fi again
       Serial.println("Setup timed out, retrying the saved Wi-Fi...");
@@ -274,7 +319,8 @@ bool connectWiFi(unsigned long timeoutMs) {
   unsigned long start = millis();
   bool blink = false;
   while (WiFi.status() != WL_CONNECTED && millis() - start < timeoutMs) {
-    delay(400);
+    for (int i = 0; i < 8; i++) { checkSerial(); delay(50); }
+    if (usbMode) { leds(false, false, false); return false; }
     Serial.print(".");
     blink = !blink;
     leds(false, blink, false);                    // yellow blinking = connecting
@@ -406,7 +452,8 @@ void showStatus(const String& reply) {
   digitalWrite(BUZZER_PIN, danger);
 }
 
-void sendReading() {
+// Reads the 3 sensors (raw values) and returns them as one JSON line
+String readSensorsJson() {
   float temperature = dht.readTemperature();
   float humidity = dht.readHumidity();
   int coRaw = readAverage(MQ7_PIN);
@@ -416,14 +463,16 @@ void sendReading() {
   if (isnan(temperature) || isnan(humidity)) Serial.println("DHT11 read failed: check its DATA wire (D32) and power (3V3).");
   Serial.printf("T=%s C  H=%s %%  MQ7=%d  GAS=%d%s\n", numberOrNull(temperature).c_str(), numberOrNull(humidity).c_str(),
                 coRaw, gasRaw, warmingUp ? "  (warming up)" : "");
+  return "{\"device_id\":\"" + deviceId + "\",\"location\":\"" + jsonEscape(cfgArea) + "\",\"area_type\":\"" + cfgAreaType +
+         "\",\"temperature_c\":" + numberOrNull(temperature) + ",\"humidity_pct\":" + numberOrNull(humidity) +
+         ",\"co_raw\":" + (warmingUp ? String("null") : String(coRaw)) +
+         ",\"gas_raw\":" + (warmingUp ? String("null") : String(gasRaw)) + "}";
+}
 
+void sendReading() {
+  String json = readSensorsJson();
   if (keyMissing()) { Serial.println("  -> not sent: device key missing (open http://" + WiFi.localIP().toString() + "/setup)"); return; }
   if (cfgServer.length() == 0 && !discoverServer()) { lastCode = -1; leds(false, false, true); return; }
-
-  String json = "{\"device_id\":\"" + deviceId + "\",\"location\":\"" + jsonEscape(cfgArea) + "\",\"area_type\":\"" + cfgAreaType +
-                "\",\"temperature_c\":" + numberOrNull(temperature) + ",\"humidity_pct\":" + numberOrNull(humidity) +
-                ",\"co_raw\":" + (warmingUp ? String("null") : String(coRaw)) +
-                ",\"gas_raw\":" + (warmingUp ? String("null") : String(gasRaw)) + "}";
   HTTPClient http;
   http.begin(cfgServer);
   http.setTimeout(5000);
@@ -472,10 +521,16 @@ void setup() {
   if (forceSetup) prefs.putBool("forceSetup", false);
   prefs.end();
 
-  if (forceSetup) runSetupPortal("");
-  if (cfgSsid.length() == 0) runSetupPortal("");
-  if (!connectWiFi(25000)) {
+  waitForUsb(2500);                              // laptop bridge running? -> USB mode, skip Wi-Fi
+  if (!usbMode && (forceSetup || cfgSsid.length() == 0)) runSetupPortal("");
+  if (!usbMode && !connectWiFi(25000) && !usbMode) {
     runSetupPortal("Could not connect to \"" + cfgSsid + "\". Check the password and that it is a 2.4 GHz Wi-Fi.");
+  }
+  if (usbMode) {
+    Serial.println("=====================================================================");
+    Serial.println(" USB MODE: readings go to the laptop through the USB cable every 3 s");
+    Serial.println("=====================================================================");
+    return;
   }
 
   web.on("/", handleRoot);
@@ -493,7 +548,8 @@ void setup() {
 }
 
 void loop() {
-  web.handleClient();
+  checkSerial();
+  if (!usbMode) web.handleClient();
 
   // hold BOOT 3 s -> setup mode (change Wi-Fi)
   if (digitalRead(BOOT_BUTTON) == LOW) {
@@ -511,6 +567,11 @@ void loop() {
 
   if (millis() - lastSend < SEND_EVERY_MS) return;
   lastSend = millis();
-  if (!connectWiFi(15000)) { leds(false, false, true); return; }
+  if (usbMode) {                                 // laptop reads this line from the USB cable
+    String json = readSensorsJson();
+    Serial.println("FARMAIR_JSON " + json);
+    return;
+  }
+  if (!connectWiFi(15000)) { if (!usbMode) leds(false, false, true); return; }
   sendReading();
 }

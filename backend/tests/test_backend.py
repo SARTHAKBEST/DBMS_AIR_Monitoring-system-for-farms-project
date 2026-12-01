@@ -371,3 +371,60 @@ class CheckSystemTest(unittest.TestCase):
         self.assertNotIn("test-key", text)
         import re
         self.assertIsNone(re.search(r"sk-[A-Za-z0-9_-]{12,}", text))     # nothing that looks like a real key
+
+
+class UsbBridgeTest(unittest.TestCase):
+    """A fake ESP32 on a virtual serial cable (pty) talks the same protocol as farm_air_monitor.ino."""
+
+    def test_readings_arrive_over_usb(self):
+        import usb_bridge
+        if usb_bridge.serial is None or os.name != "posix":
+            self.skipTest("pyserial / pty not available")
+        import pty
+        import select
+        import server as srv
+        database.init_db()
+        master, slave = pty.openpty()
+        received = []
+
+        def fake_esp32():
+            buf, sent = b"", False
+            end = time.time() + 15
+            while time.time() < end:
+                r, _, _ = select.select([master], [], [], 0.2)
+                if r:
+                    buf += os.read(master, 1024)
+                    received.append(buf.decode(errors="replace"))
+                if b"FARMAIR_USB" in buf and not sent:
+                    os.write(master, b"=== boot noise ===\r\nFARMAIR_USB_OK\r\n")
+                    for t in (25.0, 25.5, 26.0):
+                        line = {"device_id": "esp32-usbtest", "location": "Laptop desk", "area_type": "other",
+                                "temperature_c": t, "humidity_pct": 55.0, "co_raw": 430, "gas_raw": 470}
+                        os.write(master, ("FARMAIR_JSON " + json.dumps(line) + "\r\n").encode())
+                    sent = True
+                if sent and buf.count(b"FARMAIR_STATUS") >= 3:
+                    return
+
+        import time
+        threading.Thread(target=fake_esp32, daemon=True).start()
+        ser = usb_bridge.open_port(os.ttyname(slave))
+        bridge = threading.Thread(target=lambda: self._run_bridge(usb_bridge, ser, srv), daemon=True)
+        bridge.start()
+        for _ in range(100):
+            n = database.rows("SELECT COUNT(*) AS n FROM readings WHERE device_id = 'esp32-usbtest'")[0]["n"]
+            if n >= 3 and "FARMAIR_STATUS GOOD" in "".join(received):
+                break
+            time.sleep(0.1)
+        self.assertEqual(n, 3)
+        self.assertEqual(usb_bridge.STATE["status"], "connected")
+        self.assertIn("FARMAIR_STATUS GOOD", "".join(received))     # the ESP32 gets its LED colour back
+        dev = database.rows("SELECT location, last_ip FROM devices WHERE device_id = 'esp32-usbtest'")[0]
+        self.assertEqual((dev["location"], dev["last_ip"]), ("Laptop desk", None))
+        ser.close()
+
+    @staticmethod
+    def _run_bridge(usb_bridge, ser, srv):
+        try:
+            usb_bridge.use_port(ser, srv.validate_reading, lambda m: None, handshake_seconds=10)
+        except Exception:  # noqa: BLE001 - port closed at the end of the test
+            pass

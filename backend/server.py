@@ -12,6 +12,7 @@ import hmac
 import io
 import json
 import math
+import os
 import re
 import socket
 import sqlite3
@@ -24,6 +25,7 @@ from urllib.parse import parse_qs, urlsplit
 import ai
 import config
 import database
+import usb_bridge
 
 DIST = config.HERE.parent / "frontend" / "dist"   # React build output (npm run build)
 DISCOVERY_PORT = 47800              # the ESP32 shouts "FARMAIR_DISCOVER" here to find this laptop automatically
@@ -166,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
                     "devices": database.rows(
                         """SELECT device_id, location, area_type, last_seen, last_ip FROM devices
                            WHERE device_id NOT LIKE 'DEMO-%' AND device_id NOT LIKE 'SAMPLE-%' ORDER BY last_seen DESC"""),
+                    "usb": usb_bridge.STATE,
                     "server_time": database.now_text()})
             if path == "/api/health":
                 return self.send_json(200, {"ok": True, "ai_enabled": bool(config.OPENAI_API_KEY)})
@@ -311,6 +314,16 @@ def main():
         sys.exit(1)
     ip = laptop_ip()
     discovery = start_discovery()
+    usb_on = os.environ.get("USB_MODE", "auto").lower() not in ("off", "no", "0")
+    if usb_on and usb_bridge.serial is not None:
+        threading.Thread(target=usb_bridge.run, args=(validate_reading, lambda m: print(m, flush=True)), daemon=True).start()
+        usb_text = "ON - plug the ESP32 into this laptop by USB (close the Arduino Serial Monitor)"
+    elif usb_on:
+        usb_text = "OFF - pyserial missing: run 1_SETUP_FIRST_TIME.bat (or: py -m pip install pyserial)"
+        usb_bridge._set("unavailable", usb_text)
+    else:
+        usb_text = "OFF (USB_MODE=off in .env)"
+        usb_bridge._set("off", usb_text)
     print("=" * 66)
     print(" Farm Air Monitor backend is running")
     print(f"   Dashboard        : http://localhost:{config.PORT}   (after 'npm run build')")
@@ -320,7 +333,8 @@ def main():
     print(f"   OpenAI assistant : {'ON (' + config.OPENAI_MODEL + ')' if config.OPENAI_API_KEY else 'OFF - add OPENAI_API_KEY to backend/.env'}")
     if config.DASHBOARD_ON_LAN:
         print(f"   Phone dashboard  : http://{ip}:{config.PORT}   (same Wi-Fi)")
-    print(f"   ESP32 discovery  : {discovery}")
+    print(f"   ESP32 by USB     : {usb_text}")
+    print(f"   ESP32 discovery  : {discovery}  (Wi-Fi mode)")
     for warning in config.WARNINGS:
         print("   WARNING          : " + warning)
     print("   Stop with Ctrl+C")

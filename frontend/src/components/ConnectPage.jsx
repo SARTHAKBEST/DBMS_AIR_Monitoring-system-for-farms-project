@@ -52,6 +52,20 @@ export default function ConnectPage() {
       </section>
 
       <section className="card">
+        <h2>Option A · USB cable: laptop only, easiest (no Wi-Fi, no phone)</h2>
+        <p className={st.usb?.status === 'connected' ? 'ok-line' : ''}>
+          <b>USB status:</b> {st.usb?.status === 'connected' ? '✅ ' : '⏳ '}{st.usb?.message || 'starting…'}
+          {st.usb?.readings > 0 && <> · {st.usb.readings} readings received</>}
+        </p>
+        <ol className="sub">
+          <li>Upload the newest <code>farm_air_monitor.ino</code> to the ESP32 (close this black server window while uploading).</li>
+          <li><b>Close the Arduino IDE Serial Monitor</b> (only one program can use the USB port).</li>
+          <li>Keep the ESP32 plugged into this laptop and start <b>2_START_PROJECT.bat</b>. Within ~10 seconds the status above says <i>connected</i> and readings appear every 3 s.</li>
+        </ol>
+      </section>
+
+      <section className="card">
+        <h2>Option B · Wi-Fi (ESP32 away from the laptop)</h2>
         <ol className="steps">
           <Step n={1} done title="Dashboard server is running on this laptop">
             Laptop address: <code>http://{st.laptop_ip}:{st.port}</code>. Keep the black <b>2_START_PROJECT.bat</b> window open.
@@ -60,7 +74,7 @@ export default function ConnectPage() {
           <Step n={2} done={found} waiting={!found} title="Put the ESP32 on your Wi-Fi (from your phone, no code editing)">
             <ol className="sub">
               <li>Plug the ESP32 into USB. The yellow and red LEDs blink = setup mode.</li>
-              <li>On your phone, connect to the Wi-Fi <b>FarmAir-Setup</b> (password <code>farmair123</code>).</li>
+              <li>On your phone (or this laptop), connect to the Wi-Fi <b>FarmAir-Setup</b> (password <code>farmair123</code>). It says <b>"No internet"</b>: that is normal. Tap <b>"Stay connected"</b> and turn <b>mobile data OFF</b> for a minute.</li>
               <li>A setup page opens (or open <code>http://192.168.4.1</code>). Choose the <b>same Wi-Fi as this laptop</b>, type its password, area name and type.</li>
               {st.device_key && <li>Only if the page asks for a device key, use: <code>{st.device_key}</code>{' '}
                 <button className="chip" type="button" onClick={copyKey}>{copied ? 'Copied ✓' : 'Copy'}</button>

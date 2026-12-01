@@ -12,6 +12,9 @@ if not exist "%~dp0frontend\dist\index.html" goto BUILD_FIRST
 :BUILT
 netstat -ano | findstr /c:":8000 " | findstr /c:"LISTENING" >nul
 if not errorlevel 1 goto ALREADY_RUNNING
+%PY% -c "import serial" >nul 2>&1
+if errorlevel 1 echo Installing pyserial for USB mode - one time only...
+if errorlevel 1 %PY% -m pip install --user --disable-pip-version-check -q pyserial
 echo Opening http://localhost:8000 in your browser in a few seconds...
 start "" /min cmd /c "timeout /t 4 /nobreak >nul & start http://localhost:8000"
 cd /d "%~dp0backend"

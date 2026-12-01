@@ -13,6 +13,10 @@ where npm >nul 2>&1
 if errorlevel 1 goto NO_NODE
 echo Node.js / npm: OK
 echo.
+echo [0/3] Installing pyserial - lets the laptop read the ESP32 through the USB cable...
+%PY% -m pip install --user --disable-pip-version-check -q pyserial
+if errorlevel 1 echo  WARNING: pyserial could not be installed - check internet. USB mode needs it, Wi-Fi mode still works.
+echo.
 echo [1/3] Installing the dashboard packages (1-3 minutes, needs internet)...
 cd /d "%~dp0frontend"
 call npm install --no-audit --no-fund

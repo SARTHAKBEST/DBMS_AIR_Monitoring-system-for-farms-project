@@ -1,6 +1,14 @@
 # EASY SETUP: from zero to a working dashboard
 
-No code editing. The ESP32 joins your Wi-Fi from a page on your phone and finds the laptop dashboard **by itself**.
+Two ways to connect the ESP32, no code editing for either:
+
+| | **USB mode (laptop only), easiest** | **Wi-Fi mode** |
+|---|---|---|
+| How the data travels | through the USB cable the ESP32 is already plugged into | over Wi-Fi (ESP32 can be away from the laptop) |
+| Needs Wi-Fi / phone / firewall / device key | **no** | yes |
+| Set up | upload the sketch, close the Serial Monitor, start `2_START_PROJECT.bat` | phone → `FarmAir-Setup` page (part D) |
+
+**For your presentation use USB mode (part C2).** Wi-Fi mode is optional.
 
 ```
  [3 sensors] ─ wires ─ [ESP32] ~~~~ your Wi-Fi ~~~~ [laptop: 2_START_PROJECT.bat] ─► database ─► dashboard + AI chatbot
@@ -42,10 +50,27 @@ More detail and the optional LEDs/capacitors: [BEST_HARDWARE_SETUP.md](BEST_HARD
 5. *(Recommended)* open `firmware/hardware_test/hardware_test.ino` → **Upload** → Serial Monitor 115200 → wait for **`3/3 sensors OK`**.
 6. Open **`firmware/farm_air_monitor/farm_air_monitor.ino`** → **Upload** (change nothing). If it hangs at `Connecting....`, hold **BOOT**.
 
-## D. Connect the ESP32 to Wi-Fi + dashboard (2 minutes)
+## C2. USB MODE: everything on the laptop (recommended)
+1. Upload the newest **`farm_air_monitor.ino`** (step C6). (Run the hardware test *before* starting the server: the server uses the USB port.)
+2. **Close the Arduino IDE Serial Monitor** (or close the Arduino IDE). Only one program can use the USB port.
+3. Keep the ESP32 **plugged into the laptop** and double-click **`2_START_PROJECT.bat`**.
+   The black window shows `ESP32 by USB : ON` and, within ~10 s:
+   ```
+   USB mode: ESP32 connected on COM5 - readings come through the cable
+   [2026-12-02 10:15:03] USB esp32-a1b2c3: T=28.1C H=59.5% CO=538 GAS=621 -> GOOD
+   ```
+4. Dashboard → **Live monitor → Live raw data**: a new row every 3 s. **📶 Connect ESP32** tab: "ESP32 connected by USB".
+   The ESP32's LEDs show the air status (green / yellow / red).
+
+**To upload new code later:** close the black server window first (it uses the USB port), upload, then start it again.
+**No COM port at all?** Use a *data* USB cable and install the **CP210x** or **CH340** driver (see GUIDE Part 4).
+**Area name** in USB mode = the one saved from the phone setup page, otherwise `DEFAULT_AREA` at the top of the sketch ("North wheat field").
+
+## D. Wi-Fi mode: connect the ESP32 to Wi-Fi + dashboard (2 minutes, optional)
 1. After upload, the **yellow and red LEDs blink** = setup mode.
-2. On your **phone**: Wi-Fi settings → connect to **`FarmAir-Setup`** (password **`farmair123`**).
-3. A setup page opens by itself (if not, open **http://192.168.4.1** in the phone browser).
+2. On your **phone** (or the laptop): Wi-Fi settings → connect to **`FarmAir-Setup`** (password **`farmair123`**).
+   It will say **"No internet"**. That is **normal**: this Wi-Fi comes from the ESP32 itself. If the phone asks, tap **"Stay connected" / "Use without internet"**, and turn **mobile data OFF** for a minute (otherwise the phone ignores this Wi-Fi). Stand within 1–2 m of the ESP32.
+3. Open **http://192.168.4.1** in the browser (type it exactly, **http** not https). The setup page appears.
 4. Choose **the same Wi-Fi as the laptop**, type its password, type the **area name** (e.g. "North wheat field") and choose the **area type** → **Save and connect**.
 5. The ESP32 restarts, joins the Wi-Fi (**yellow blinking**), **finds the laptop by itself**, and starts sending (**green LED** = saved in the database).
 6. On the laptop: dashboard → **📶 Connect ESP32** tab → all 3 steps turn green ✅ and your area shows "online".
@@ -88,6 +113,8 @@ py server.py
 ## If it doesn't connect
 | Symptom | Fix |
 |---|---|
+| "No internet" on FarmAir-Setup and the page doesn't open | normal: keep it connected, turn mobile data off, type http://192.168.4.1 . Or simply use **USB mode** (C2) |
+| Laptop says "device key wrong" / chatbot "No OpenAI key" | you are using the SHAREABLE zip: use the PRIVATE zip, or paste your key into `backend\.env` (`OPENAI_API_KEY=sk-...`) and type the device key from the Connect tab in the setup page. USB mode needs no device key |
 | `FarmAir-Setup` doesn't appear | wait 30 s after upload; press EN; it only appears when no Wi-Fi is saved (or hold BOOT 3 s) |
 | ESP32 returns to setup mode after Save | wrong Wi-Fi password or a 5 GHz-only network: enter it again |
 | Connect tab step 2 never turns green | laptop and ESP32 on different Wi-Fi, or firewall: run `8_ALLOW_FIREWALL.bat`, restart `2_START_PROJECT.bat` |

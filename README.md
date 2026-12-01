@@ -4,7 +4,7 @@ An ESP32 reads **temperature + humidity (DHT11)**, **carbon monoxide (MQ-7)** an
 The laptop stores them in a **SQLite database** and shows them on a **React dashboard**. An **OpenAI assistant** answers questions about the data in plain English (by writing safe, read-only SQL) and gives farm advice.
 
 **🟢 Windows: open [START_HERE.txt](START_HERE.txt) first.**
-**✅ EASIEST: [docs/EASY_SETUP.md](docs/EASY_SETUP.md)**: no code editing. The ESP32 joins Wi-Fi from your phone ("FarmAir-Setup") and finds the dashboard by itself.
+**✅ EASIEST: [docs/EASY_SETUP.md](docs/EASY_SETUP.md)**: no code editing. **USB mode**: the laptop reads the ESP32 through its USB cable (no Wi-Fi). Or **Wi-Fi mode**: the ESP32 joins Wi-Fi from your phone ("FarmAir-Setup") and finds the dashboard by itself.
 **🔌 Hardware: [docs/BEST_HARDWARE_SETUP.md](docs/BEST_HARDWARE_SETUP.md)**: best wiring with pictures (connection map + breadboard layout), parts list, 8 build steps.
 **⭐ For the presentation: [docs/CONNECT_AND_PRESENT.md](docs/CONNECT_AND_PRESENT.md)**: how the files connect, double-click setup, test the chatbot, 5-minute demo script.
 **👉 Beginner guide: [docs/GUIDE.md](docs/GUIDE.md)**: the complete step-by-step beginner guide (wiring hole-by-hole, software, OpenAI key, viva notes).

@@ -81,6 +81,20 @@ def main():
     else:
         bad("dashboard is not built yet", "double-click 1_SETUP_FIRST_TIME.bat (needs Node.js + internet)")
 
+    say("[3b] USB mode (ESP32 on the USB cable)")
+    try:
+        import serial  # noqa: F401
+        from serial.tools import list_ports
+        ok("pyserial installed")
+        ports = [f"{p.device} - {p.description}" for p in list_ports.comports()]
+        if ports:
+            for p in ports:
+                info("USB/COM port", p)
+        else:
+            info("USB/COM ports", "none found - plug in the ESP32 (data USB cable); install the CP210x or CH340 driver if needed")
+    except ImportError:
+        bad("pyserial not installed (needed for USB mode)", "run 1_SETUP_FIRST_TIME.bat or:  py -m pip install pyserial")
+
     say("[4] Settings (backend/.env)")
     sys.path.insert(0, str(ROOT / "backend"))
     try:
