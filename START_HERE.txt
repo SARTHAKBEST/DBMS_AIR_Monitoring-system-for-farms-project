@@ -19,7 +19,8 @@ Needs: Python 3.10+ (tick "Add python.exe to PATH"), Node.js LTS, Arduino IDE 2.
 3. Test without hardware:  7_IMPORT_SAMPLE_DATASET.bat  (7-day dataset, 4 areas, 4032 rows)
                            4_FAKE_ESP32_TEST.bat      (pretend ESP32, a reading every 3 s)
 
-4. ESP32 (Arduino IDE):
+4. Build the hardware: docs\BEST_HARDWARE_SETUP.md (pictures: docs\connection_map.png, docs\wiring.png)
+   ESP32 (Arduino IDE):
    a) upload firmware\hardware_test\hardware_test.ino  -> Serial Monitor 115200 -> "3/3 sensors OK"
    b) open firmware\farm_air_monitor\farm_air_monitor.ino, fill in 4 lines:
       WIFI_NAME, WIFI_PASSWORD, SERVER_URL, DEVICE_KEY  (last two from the black window)

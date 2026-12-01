@@ -101,6 +101,8 @@ Looking at your photos, please **remove all wires and start fresh**, because:
 
 ## Part 3: Build it, hole by hole
 
+> ⭐ **Recommended:** follow **[BEST_HARDWARE_SETUP.md](BEST_HARDWARE_SETUP.md)**: same holes, but sensors on female-to-male wires, DHT11 away from the hot MQ sensors, plus optional noise/power capacitors. It has two clear pictures.
+
 🛑 **Rule: the USB cable is UNPLUGGED the whole time you are wiring.**
 
 ### Step 1: Put the MQ-7 in (pins DOWN, into the holes!)

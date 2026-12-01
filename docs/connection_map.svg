@@ -1,0 +1,282 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1230" width="1400" height="1230" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="40" y="46" font-size="26" fill="#103a30" font-weight="800" text-anchor="start">Farm Air Monitor · how every wire connects</text>
+<text x="40" y="74" font-size="14" fill="#555" font-weight="400" text-anchor="start">Read each row from left (sensor) to right (ESP32). Pills with the same name = the same breadboard power line.</text>
+<rect x="1120" y="108" width="250" height="1040" rx="14" fill="#1d1d1d"/>
+<text x="1245" y="100" font-size="16" fill="#103a30" font-weight="800" text-anchor="middle">ESP32 DevKit V1</text>
+<rect x="1190" y="560" width="110" height="140" rx="6" fill="#9a9a9a"/>
+<text x="1245" y="635" font-size="11" fill="#111" font-weight="700" text-anchor="middle">ESP-WROOM-32</text>
+<rect x="1295" y="1100" width="50" height="38" rx="4" fill="#bbb"/>
+<text x="1320" y="1124" font-size="11" fill="#111" font-weight="700" text-anchor="middle">USB</text>
+<text x="1245" y="1170" font-size="12" fill="#555" font-weight="400" text-anchor="middle">USB cable → laptop</text>
+<text x="1245" y="1188" font-size="12" fill="#555" font-weight="400" text-anchor="middle">(power + program upload)</text>
+<rect x="40" y="110" width="330" height="120" rx="12" fill="#3d5a52"/>
+<text x="54" y="136" font-size="17" fill="#fff" font-weight="800" text-anchor="start">Power</text>
+<text x="54" y="155" font-size="12" fill="#dfe8ff" font-weight="400" text-anchor="start"></text>
+<text x="54" y="160" font-size="13" fill="#fff" font-weight="400" text-anchor="start">The USB cable powers the ESP32.</text>
+<text x="54" y="180" font-size="13" fill="#fff" font-weight="400" text-anchor="start">VIN gives 5 V (MQ heaters), 3V3 gives 3.3 V</text>
+<text x="54" y="200" font-size="13" fill="#fff" font-weight="400" text-anchor="start">(DHT11). Everything shares GND.</text>
+<circle cx="1120" cy="140" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="145" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">VIN</text>
+<text x="1136" y="161" font-size="10.5" fill="#bbb" font-weight="400" text-anchor="start">5 V out (USB)</text>
+<circle cx="1120" cy="200" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="205" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">GND</text>
+<path d="M1120,140 L760,140" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1120,140 L760,140" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1120" cy="140" r="3.5" fill="#d62728"/>
+<circle cx="760" cy="140" r="3.5" fill="#d62728"/>
+<path d="M1120,200 L760,200" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1120,200 L760,200" fill="none" stroke="#222222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1120" cy="200" r="3.5" fill="#222222"/>
+<circle cx="760" cy="200" r="3.5" fill="#222222"/>
+<rect x="640" y="127" width="93.2" height="26" rx="13" fill="#fde3e3" stroke="#d62728" stroke-width="1.5"/>
+<text x="686.6" y="144.5" font-size="12" fill="#d62728" font-weight="700" text-anchor="middle">5V rail (+)</text>
+<rect x="640" y="187" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="690.2" y="204.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<line x1="930" y1="140" x2="930" y2="200" stroke="#777" stroke-width="2"/>
+<rect x="921" y="157.0" width="18" height="26" rx="4" fill="#2a4fb0" stroke="#1a2f6a"/>
+<rect x="921" y="175.0" width="18" height="8" fill="#cfd8f5"/>
+<text x="930" y="182.0" font-size="9" fill="#1a2f6a" font-weight="700" text-anchor="middle">−</text>
+<text x="930" y="167.0" font-size="10" fill="#fff" font-weight="700" text-anchor="middle">+</text>
+<circle cx="930" cy="140" r="3.5" fill="#777"/>
+<circle cx="930" cy="200" r="3.5" fill="#777"/>
+<text x="948" y="166.0" font-size="11" fill="#1a2f6a" font-weight="700" text-anchor="start">C3 100 µF</text>
+<text x="948" y="186" font-size="11" fill="#1a2f6a" font-weight="400" text-anchor="start">optional: steadier power</text>
+<text x="948" y="230" font-size="11" fill="#1a2f6a" font-weight="400" text-anchor="start">long leg + to 5V, stripe − to GND</text>
+<rect x="40" y="280" width="200" height="170" rx="12" fill="#1b3f8f"/>
+<text x="54" y="306" font-size="17" fill="#fff" font-weight="800" text-anchor="start">MQ-7</text>
+<text x="54" y="325" font-size="12" fill="#dfe8ff" font-weight="400" text-anchor="start">carbon monoxide (CO)</text>
+<circle cx="240" cy="310" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="314.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">VCC</text>
+<circle cx="240" cy="350" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="354.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">GND</text>
+<circle cx="240" cy="385" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="389.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">DO</text>
+<circle cx="240" cy="420" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="424.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">AO</text>
+<path d="M240,310 L300,310" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,310 L300,310" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="310" r="3.5" fill="#d62728"/>
+<circle cx="300" cy="310" r="3.5" fill="#d62728"/>
+<rect x="300" y="297" width="93.2" height="26" rx="13" fill="#fde3e3" stroke="#d62728" stroke-width="1.5"/>
+<text x="346.6" y="314.5" font-size="12" fill="#d62728" font-weight="700" text-anchor="middle">5V rail (+)</text>
+<path d="M240,350 L300,350" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,350 L300,350" fill="none" stroke="#222222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="350" r="3.5" fill="#222222"/>
+<circle cx="300" cy="350" r="3.5" fill="#222222"/>
+<rect x="300" y="337" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="350.2" y="354.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<text x="256" y="390" font-size="12" fill="#b00020" font-weight="700" text-anchor="start">✕ DO: leave empty</text>
+<path d="M240,420 L300,420" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,420 L300,420" fill="none" stroke="#8a5a2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="300" y1="420" x2="400" y2="420" stroke="#777" stroke-width="2"/>
+<rect x="331.0" y="413.5" width="38" height="13" rx="5" fill="#e9c98f" stroke="#a5865a"/>
+<rect x="340.5" y="413.5" width="3" height="13" fill="#6b3e14"/>
+<rect x="348.5" y="413.5" width="3" height="13" fill="#111"/>
+<rect x="356.5" y="413.5" width="3" height="13" fill="#e07b00"/>
+<circle cx="300" cy="420" r="3.5" fill="#777"/>
+<circle cx="400" cy="420" r="3.5" fill="#777"/>
+<text x="350.0" y="406.0" font-size="11" fill="#5a3a12" font-weight="700" text-anchor="middle">R1 10 kΩ</text>
+<path d="M400,420 L1120,420" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400,420 L1120,420" fill="none" stroke="#d9b400" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="420" r="3.5" fill="#d9b400"/>
+<circle cx="1120" cy="420" r="3.5" fill="#d9b400"/>
+<circle cx="500" cy="420" r="7" fill="#d9b400" stroke="#fff" stroke-width="2"/>
+<text x="520" y="410" font-size="12.5" fill="#333" font-weight="700" text-anchor="start">middle point = HALF voltage (max 2.5 V) → safe for the ESP32</text>
+<circle cx="1120" cy="420" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="425" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">D34</text>
+<text x="1136" y="441" font-size="10.5" fill="#bbb" font-weight="400" text-anchor="start">analog input</text>
+<line x1="500" y1="420" x2="500" y2="505" stroke="#777" stroke-width="2"/>
+<rect x="493.5" y="446.5" width="13" height="32" rx="5" fill="#e9c98f" stroke="#a5865a"/>
+<rect x="493.5" y="454.0" width="13" height="3" fill="#6b3e14"/>
+<rect x="493.5" y="461.0" width="13" height="3" fill="#111"/>
+<rect x="493.5" y="468.0" width="13" height="3" fill="#e07b00"/>
+<circle cx="500" cy="420" r="3.5" fill="#777"/>
+<circle cx="500" cy="505" r="3.5" fill="#777"/>
+<text x="486.0" y="466.5" font-size="11" fill="#5a3a12" font-weight="700" text-anchor="end">R2 10 kΩ</text>
+<rect x="452" y="507" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="502.2" y="524.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<path d="M680,420 L680,440" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680,420 L680,440" fill="none" stroke="#d9b400" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="680" y1="440" x2="680" y2="505" stroke="#777" stroke-width="2"/>
+<ellipse cx="680.0" cy="472.5" rx="9" ry="8" fill="#e8973a" stroke="#a65d14"/>
+<text x="680.0" y="476.0" font-size="7" fill="#3b1f00" font-weight="700" text-anchor="middle">104</text>
+<circle cx="680" cy="440" r="3.5" fill="#777"/>
+<circle cx="680" cy="505" r="3.5" fill="#777"/>
+<rect x="632" y="507" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="682.2" y="524.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<text x="700" y="470" font-size="12" fill="#7a4300" font-weight="700" text-anchor="start">C1 100 nF ceramic (“104”)</text>
+<text x="700" y="486" font-size="11.5" fill="#7a4300" font-weight="400" text-anchor="start">optional: calmer, less jumpy readings</text>
+<rect x="40" y="560" width="200" height="170" rx="12" fill="#1b3f8f"/>
+<text x="54" y="586" font-size="17" fill="#fff" font-weight="800" text-anchor="start">MQ-135 / MQ-2</text>
+<text x="54" y="605" font-size="12" fill="#dfe8ff" font-weight="400" text-anchor="start">smoke, ammonia, gases</text>
+<circle cx="240" cy="590" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="594.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">VCC</text>
+<circle cx="240" cy="630" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="634.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">GND</text>
+<circle cx="240" cy="665" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="669.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">DO</text>
+<circle cx="240" cy="700" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="704.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">AO</text>
+<path d="M240,590 L300,590" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,590 L300,590" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="590" r="3.5" fill="#d62728"/>
+<circle cx="300" cy="590" r="3.5" fill="#d62728"/>
+<rect x="300" y="577" width="93.2" height="26" rx="13" fill="#fde3e3" stroke="#d62728" stroke-width="1.5"/>
+<text x="346.6" y="594.5" font-size="12" fill="#d62728" font-weight="700" text-anchor="middle">5V rail (+)</text>
+<path d="M240,630 L300,630" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,630 L300,630" fill="none" stroke="#222222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="630" r="3.5" fill="#222222"/>
+<circle cx="300" cy="630" r="3.5" fill="#222222"/>
+<rect x="300" y="617" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="350.2" y="634.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<text x="256" y="670" font-size="12" fill="#b00020" font-weight="700" text-anchor="start">✕ DO: leave empty</text>
+<path d="M240,700 L300,700" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,700 L300,700" fill="none" stroke="#8a5a2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="300" y1="700" x2="400" y2="700" stroke="#777" stroke-width="2"/>
+<rect x="331.0" y="693.5" width="38" height="13" rx="5" fill="#e9c98f" stroke="#a5865a"/>
+<rect x="340.5" y="693.5" width="3" height="13" fill="#6b3e14"/>
+<rect x="348.5" y="693.5" width="3" height="13" fill="#111"/>
+<rect x="356.5" y="693.5" width="3" height="13" fill="#e07b00"/>
+<circle cx="300" cy="700" r="3.5" fill="#777"/>
+<circle cx="400" cy="700" r="3.5" fill="#777"/>
+<text x="350.0" y="686.0" font-size="11" fill="#5a3a12" font-weight="700" text-anchor="middle">R3 10 kΩ</text>
+<path d="M400,700 L1120,700" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400,700 L1120,700" fill="none" stroke="#1f6fd1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="700" r="3.5" fill="#1f6fd1"/>
+<circle cx="1120" cy="700" r="3.5" fill="#1f6fd1"/>
+<circle cx="500" cy="700" r="7" fill="#1f6fd1" stroke="#fff" stroke-width="2"/>
+<text x="520" y="690" font-size="12.5" fill="#333" font-weight="700" text-anchor="start">middle point = HALF voltage (max 2.5 V) → safe for the ESP32</text>
+<circle cx="1120" cy="700" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="705" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">D35</text>
+<text x="1136" y="721" font-size="10.5" fill="#bbb" font-weight="400" text-anchor="start">analog input</text>
+<line x1="500" y1="700" x2="500" y2="785" stroke="#777" stroke-width="2"/>
+<rect x="493.5" y="726.5" width="13" height="32" rx="5" fill="#e9c98f" stroke="#a5865a"/>
+<rect x="493.5" y="734.0" width="13" height="3" fill="#6b3e14"/>
+<rect x="493.5" y="741.0" width="13" height="3" fill="#111"/>
+<rect x="493.5" y="748.0" width="13" height="3" fill="#e07b00"/>
+<circle cx="500" cy="700" r="3.5" fill="#777"/>
+<circle cx="500" cy="785" r="3.5" fill="#777"/>
+<text x="486.0" y="746.5" font-size="11" fill="#5a3a12" font-weight="700" text-anchor="end">R4 10 kΩ</text>
+<rect x="452" y="787" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="502.2" y="804.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<path d="M680,700 L680,720" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680,700 L680,720" fill="none" stroke="#1f6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="680" y1="720" x2="680" y2="785" stroke="#777" stroke-width="2"/>
+<ellipse cx="680.0" cy="752.5" rx="9" ry="8" fill="#e8973a" stroke="#a65d14"/>
+<text x="680.0" y="756.0" font-size="7" fill="#3b1f00" font-weight="700" text-anchor="middle">104</text>
+<circle cx="680" cy="720" r="3.5" fill="#777"/>
+<circle cx="680" cy="785" r="3.5" fill="#777"/>
+<rect x="632" y="787" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="682.2" y="804.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<text x="700" y="750" font-size="12" fill="#7a4300" font-weight="700" text-anchor="start">C2 100 nF ceramic (“104”)</text>
+<text x="700" y="766" font-size="11.5" fill="#7a4300" font-weight="400" text-anchor="start">optional: calmer, less jumpy readings</text>
+<rect x="40" y="850" width="200" height="130" rx="12" fill="#127a8a"/>
+<text x="54" y="876" font-size="17" fill="#fff" font-weight="800" text-anchor="start">DHT11</text>
+<text x="54" y="895" font-size="12" fill="#dfe8ff" font-weight="400" text-anchor="start">temperature + humidity</text>
+<circle cx="240" cy="890" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="894.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">+</text>
+<circle cx="240" cy="925" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="929.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">OUT</text>
+<circle cx="240" cy="960" r="6" fill="#ddd" stroke="#555"/>
+<text x="228" y="964.5" font-size="12.5" fill="#fff" font-weight="700" text-anchor="end">−</text>
+<path d="M240,890 L1120,890" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,890 L1120,890" fill="none" stroke="#f28e00" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="890" r="3.5" fill="#f28e00"/>
+<circle cx="1120" cy="890" r="3.5" fill="#f28e00"/>
+<circle cx="1120" cy="890" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="895" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">3V3</text>
+<text x="1136" y="911" font-size="10.5" fill="#bbb" font-weight="400" text-anchor="start">3.3 V out</text>
+<text x="560" y="882" font-size="12" fill="#9a5a00" font-weight="700" text-anchor="start">3.3 V power (NOT 5 V)</text>
+<path d="M240,925 L1120,925" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,925 L1120,925" fill="none" stroke="#1a9a3a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="925" r="3.5" fill="#1a9a3a"/>
+<circle cx="1120" cy="925" r="3.5" fill="#1a9a3a"/>
+<circle cx="1120" cy="925" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="930" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">D32</text>
+<text x="1136" y="946" font-size="10.5" fill="#bbb" font-weight="400" text-anchor="start">digital data</text>
+<text x="560" y="917" font-size="12" fill="#1a9a3a" font-weight="700" text-anchor="start">data wire</text>
+<path d="M240,960 L300,960" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240,960 L300,960" fill="none" stroke="#222222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="960" r="3.5" fill="#222222"/>
+<circle cx="300" cy="960" r="3.5" fill="#222222"/>
+<rect x="300" y="947" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="350.2" y="964.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<rect x="460" y="946" width="560" height="28" rx="8" fill="#fff4dc"/>
+<text x="472" y="965" font-size="12.5" fill="#7a4b00" font-weight="700" text-anchor="start">⚠ Keep the DHT11 at least 10 cm away from the MQ sensors: their heaters are hot.</text>
+<rect x="40" y="1010" width="200" height="130" rx="12" fill="#5b3a8a"/>
+<text x="54" y="1036" font-size="17" fill="#fff" font-weight="800" text-anchor="start">Alarm LEDs</text>
+<text x="54" y="1055" font-size="12" fill="#e8dcff" font-weight="400" text-anchor="start">optional: green / yellow / red</text>
+<text x="54" y="1074" font-size="12" fill="#e8dcff" font-weight="400" text-anchor="start">long leg (+) points to</text>
+<text x="54" y="1090" font-size="12" fill="#e8dcff" font-weight="400" text-anchor="start">the ESP32 pin</text>
+<circle cx="1120" cy="1035" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="1040" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">D25</text>
+<path d="M1120,1035 L840,1035" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1120,1035 L840,1035" fill="none" stroke="#7b3fc4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1120" cy="1035" r="3.5" fill="#7b3fc4"/>
+<circle cx="840" cy="1035" r="3.5" fill="#7b3fc4"/>
+<polygon points="840,1024 840,1046 818,1035" fill="#29b34a" stroke="#444"/>
+<line x1="816" y1="1024" x2="816" y2="1046" stroke="#444" stroke-width="3"/>
+<text x="860" y="1027" font-size="11.5" fill="#444" font-weight="700" text-anchor="start">green = good</text>
+<path d="M816,1035 L700,1035" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M816,1035 L700,1035" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="620" y1="1035" x2="700" y2="1035" stroke="#777" stroke-width="2"/>
+<rect x="641.0" y="1028.5" width="38" height="13" rx="5" fill="#e9c98f" stroke="#a5865a"/>
+<rect x="650.5" y="1028.5" width="3" height="13" fill="#c62828"/>
+<rect x="658.5" y="1028.5" width="3" height="13" fill="#c62828"/>
+<rect x="666.5" y="1028.5" width="3" height="13" fill="#6b3e14"/>
+<circle cx="620" cy="1035" r="3.5" fill="#777"/>
+<circle cx="700" cy="1035" r="3.5" fill="#777"/>
+<text x="660.0" y="1023.0" font-size="11" fill="#5a3a12" font-weight="700" text-anchor="middle">220 Ω</text>
+<path d="M620,1035 L580,1035" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M620,1035 L580,1035" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="460" y="1022" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="510.2" y="1039.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<circle cx="1120" cy="1077" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="1082" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">D26</text>
+<path d="M1120,1077 L840,1077" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1120,1077 L840,1077" fill="none" stroke="#7b3fc4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1120" cy="1077" r="3.5" fill="#7b3fc4"/>
+<circle cx="840" cy="1077" r="3.5" fill="#7b3fc4"/>
+<polygon points="840,1066 840,1088 818,1077" fill="#f5c400" stroke="#444"/>
+<line x1="816" y1="1066" x2="816" y2="1088" stroke="#444" stroke-width="3"/>
+<text x="860" y="1069" font-size="11.5" fill="#444" font-weight="700" text-anchor="start">yellow = moderate</text>
+<path d="M816,1077 L700,1077" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M816,1077 L700,1077" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="620" y1="1077" x2="700" y2="1077" stroke="#777" stroke-width="2"/>
+<rect x="641.0" y="1070.5" width="38" height="13" rx="5" fill="#e9c98f" stroke="#a5865a"/>
+<rect x="650.5" y="1070.5" width="3" height="13" fill="#c62828"/>
+<rect x="658.5" y="1070.5" width="3" height="13" fill="#c62828"/>
+<rect x="666.5" y="1070.5" width="3" height="13" fill="#6b3e14"/>
+<circle cx="620" cy="1077" r="3.5" fill="#777"/>
+<circle cx="700" cy="1077" r="3.5" fill="#777"/>
+<path d="M620,1077 L580,1077" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M620,1077 L580,1077" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="460" y="1064" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="510.2" y="1081.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<circle cx="1120" cy="1119" r="7" fill="#ffd24a" stroke="#1d1d1d" stroke-width="2"/>
+<text x="1136" y="1124" font-size="15" fill="#ffd24a" font-weight="800" text-anchor="start">D27</text>
+<path d="M1120,1119 L840,1119" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1120,1119 L840,1119" fill="none" stroke="#7b3fc4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1120" cy="1119" r="3.5" fill="#7b3fc4"/>
+<circle cx="840" cy="1119" r="3.5" fill="#7b3fc4"/>
+<polygon points="840,1108 840,1130 818,1119" fill="#e53935" stroke="#444"/>
+<line x1="816" y1="1108" x2="816" y2="1130" stroke="#444" stroke-width="3"/>
+<text x="860" y="1111" font-size="11.5" fill="#444" font-weight="700" text-anchor="start">red = poor / danger</text>
+<path d="M816,1119 L700,1119" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M816,1119 L700,1119" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="620" y1="1119" x2="700" y2="1119" stroke="#777" stroke-width="2"/>
+<rect x="641.0" y="1112.5" width="38" height="13" rx="5" fill="#e9c98f" stroke="#a5865a"/>
+<rect x="650.5" y="1112.5" width="3" height="13" fill="#c62828"/>
+<rect x="658.5" y="1112.5" width="3" height="13" fill="#c62828"/>
+<rect x="666.5" y="1112.5" width="3" height="13" fill="#6b3e14"/>
+<circle cx="620" cy="1119" r="3.5" fill="#777"/>
+<circle cx="700" cy="1119" r="3.5" fill="#777"/>
+<path d="M620,1119 L580,1119" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M620,1119 L580,1119" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="460" y="1106" width="100.4" height="26" rx="13" fill="#e6e6e6" stroke="#222" stroke-width="1.5"/>
+<text x="510.2" y="1123.5" font-size="12" fill="#222" font-weight="700" text-anchor="middle">GND rail (−)</text>
+<rect x="40" y="1160" width="1060" height="56" rx="10" fill="#eef5ea"/>
+<text x="56" y="1184" font-size="13" fill="#103a30" font-weight="700" text-anchor="start">Golden rules:  ① unplug USB while wiring   ② never connect an MQ AO pin straight to the ESP32 (always the 2 resistors)</text>
+<text x="56" y="1204" font-size="13" fill="#103a30" font-weight="700" text-anchor="start">③ MQ VCC → 5V rail, DHT11 + → 3V3   ④ all GND together   ⑤ ESP32 pins D2, D12, D15, TX0, RX0 stay empty</text>
+</svg>

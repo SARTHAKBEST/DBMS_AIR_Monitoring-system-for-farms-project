@@ -4,11 +4,14 @@ An ESP32 reads **temperature + humidity (DHT11)**, **carbon monoxide (MQ-7)** an
 The laptop stores them in a **SQLite database** and shows them on a **React dashboard**. An **OpenAI assistant** answers questions about the data in plain English (by writing safe, read-only SQL) and gives farm advice.
 
 **🟢 Windows: open [START_HERE.txt](START_HERE.txt) first.**
+**🔌 Hardware: [docs/BEST_HARDWARE_SETUP.md](docs/BEST_HARDWARE_SETUP.md)**: best wiring with pictures (connection map + breadboard layout), parts list, 8 build steps.
 **⭐ For the presentation: [docs/CONNECT_AND_PRESENT.md](docs/CONNECT_AND_PRESENT.md)**: how the files connect, double-click setup, test the chatbot, 5-minute demo script.
 **👉 Beginner guide: [docs/GUIDE.md](docs/GUIDE.md)**: the complete step-by-step beginner guide (wiring hole-by-hole, software, OpenAI key, viva notes).
 **🧪 Then: [docs/TESTING.md](docs/TESTING.md)**: 5 tests in order (hardware test sketch → software → real ESP32 → OpenAI English→SQL → full demo).
 
-![Breadboard wiring](docs/wiring.svg)
+![Connection map](docs/connection_map.png)
+
+![Breadboard wiring](docs/wiring.png)
 
 ## Double-click helpers (Windows)
 `1_SETUP_FIRST_TIME.bat` (install + build + create `.env`) → `2_START_PROJECT.bat` (start + open browser) → `3_LOAD_DEMO_DATA.bat` · `4_FAKE_ESP32_TEST.bat` · `5_RUN_TESTS.bat` · `6_REMOVE_DEMO_DATA.bat` · `7_IMPORT_SAMPLE_DATASET.bat` (7-day dataset in `datasets/`, or drag your own CSV onto it). Mac/Linux: `./setup.sh`, `./start.sh`.

@@ -79,7 +79,7 @@ Lines like `ESP_API_KEY=paste_your_previous_ESP_API_KEY_value` are **template te
 
 ## 3. Tonight: connect the ESP32 (~20 min)
 
-1. **Fix the sensors** so their pins go **down into the holes** (see `docs/TESTING.md`, "Before Test 1").
+1. **Build the hardware** with **[BEST_HARDWARE_SETUP.md](BEST_HARDWARE_SETUP.md)** (pictures + 8 steps; sensors on female-to-male wires).
 2. Arduino IDE: install the **esp32 by Espressif** board package and **DHT sensor library by Adafruit** (see `docs/GUIDE.md` Part 7.1).
 3. Upload **`firmware/hardware_test/hardware_test.ino`** → Serial Monitor 115200 → wait for `RESULT: 3/3 sensors OK`. Fix any FAIL line it prints.
 4. **CONNECTION 1:** open **`firmware/farm_air_monitor/farm_air_monitor.ino`** and change:
